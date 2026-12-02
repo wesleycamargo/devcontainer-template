@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - 'src/ai-hermes-devbox/**'
+      - 'images/ai-hermes-devbox/**'
       - '.devcontainer/**'
       - 'scripts/test_*hermes*.py'
       - 'scripts/hermes-ci-publish.py'
@@ -20,6 +21,7 @@ on:
       - main
     paths:
       - 'src/ai-hermes-devbox/**'
+      - 'images/ai-hermes-devbox/**'
       - '.devcontainer/**'
       - 'scripts/test_*hermes*.py'
       - 'scripts/hermes-ci-publish.py'
@@ -65,8 +67,7 @@ jobs:
         run: python3 -B -m unittest discover -s scripts -p 'test_*hermes*.py' -v
       - name: Check runtime syntax and whitespace
         run: |
-          python3 -m py_compile src/ai-hermes-devbox/.devcontainer/hermes_devbox.py
-          python3 -m py_compile .devcontainer/hermes_devbox.py
+          python3 -m py_compile images/ai-hermes-devbox/hermes_devbox.py
           bash -n scripts/validate-hermes-runtime.sh
           bash -n scripts/validate-hermes-devcontainer.sh
           bash -n scripts/sync-template-agents.sh
@@ -101,7 +102,7 @@ jobs:
       - name: Build validation image
         uses: docker/build-push-action@v6
         with:
-          context: ./src/ai-hermes-devbox/.devcontainer
+          context: ./images/ai-hermes-devbox
           load: true
           tags: hermes-devbox:test
           cache-from: type=gha,scope=ai-hermes-devbox
@@ -234,8 +235,7 @@ jobs:
         id: image
         uses: docker/build-push-action@v6
         with:
-          context: ./src/${{ env.TEMPLATE_ID }}/.devcontainer
-          file: ./src/${{ env.TEMPLATE_ID }}/.devcontainer/Dockerfile
+          context: ./images/ai-hermes-devbox
           push: true
           platforms: linux/amd64,linux/arm64
           cache-from: type=gha,scope=ai-hermes-devbox

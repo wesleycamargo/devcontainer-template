@@ -6,20 +6,20 @@ templates and images.
 ## Layout
 
 - `.devcontainer/` — the repo's development container. Keep its tracked files
-  identical to `src/ai-hermes-devbox/.devcontainer/`. Compose pulls the public
-  `ai-hermes-devbox-image`; Codex credentials stay in the project's named volume.
+  identical to `src/ai-hermes-devbox/.devcontainer/`. Compose builds the local
+  Dockerfile on top of the public `ai-hermes-devbox-image`; Codex credentials
+  stay in the project's named volume.
 - `src/ai-devbox/.devcontainer/` — the base template, published via CI. The
   build recipe (`Dockerfile`) lives only here; nothing else consumes this
   directory directly.
-- `src/ai-hermes-devbox/` — a second published template based on the official
-  `nousresearch/hermes-agent` desktop release image, pinned by multi-arch digest.
-  Hermes, Webapp, browser and computer-use are prebuilt; this Dockerfile adds
-  development tools (including image-baked `gh`) and a development-shell
-  lifecycle, not an SSH server. Keep user `hermes` at
-  UID/GID 1000 and data at `/home/hermes/.hermes` for volume compatibility;
-  the sealed runtime lives at `/opt/hermes`. Published as
-  `ai-hermes-devbox` / `ai-hermes-devbox-image`. The root `.devcontainer/`
-  mirrors this template for repository development.
+- `src/ai-hermes-devbox/` — the `ai-hermes-devbox` template. Its `.devcontainer/`
+  Dockerfile extends the published `ai-hermes-devbox-image` and is the place for
+  project-local layers. The root `.devcontainer/` mirrors the template.
+- `images/ai-hermes-devbox/` — build context for the published Hermes image. Its
+  Dockerfile extends the official desktop release pinned by multi-arch digest,
+  adding development tools (including `gh`) and the development-shell lifecycle,
+  not an SSH server. Keep `hermes` at UID/GID 1000, data at `/home/hermes/.hermes`,
+  and the sealed runtime at `/opt/hermes`.
 - `src/ai-openhands-devbox/` — the `ai-devbox`
   development shell plus OpenHands Agent Canvas as a companion service.
   It is independent from Hermes and uses Codex ACP with the user-supplied
@@ -45,15 +45,16 @@ templates and images.
   default; `[major]`/`[minor]`/`[patch]` in the commit message overrides),
   stamps that version into `src/<id>/devcontainer-template.json`, publishes
   the `<id>` OCI template, and builds/pushes `<id>-image` from
-  `src/<id>/.devcontainer/Dockerfile`. The workflows share nothing and
+  `src/<id>/.devcontainer/Dockerfile`, except Hermes which builds from
+  `images/ai-hermes-devbox/Dockerfile`. The workflows share nothing and
   run in parallel. Hermes uses its own pinned official base; variants derived
   from `ai-devbox-image` are **not** retriggered by a base rebuild.
 - `.github/workflows/publish-ai-hermes-devbox.yml` is the sole Hermes CI owner:
   preflight (`npm test`, `npm run check`, Python `test_*hermes*.py`, syntax) →
   one runtime validation → conditional deployment. Relevant pull requests and
-  main updates validate; only main pushes changing `src/ai-hermes-devbox/**`
-  or manual dispatch publish. Share the Buildx GHA layer cache; keep deployment
-  gated by validation rather than adding a second validation workflow.
+  main updates validate; only main pushes changing `src/ai-hermes-devbox/**` or
+  `images/ai-hermes-devbox/**`, or manual dispatch, publish. Share the Buildx
+  GHA layer cache and keep deployment gated by validation.
 - `scripts/validate-hermes-runtime.sh build|ci|all|A|B|C|D|E|G|H` — Docker-host
   validation: A raw shell/tools/no listeners; B default gateway/Webapp and
   dashboard opt-in; C isolated parallel projects with separate Codex credentials;
@@ -88,7 +89,7 @@ documented separately in `docs/ai-openhands-devbox.md`.
 
 ## The devcontainer image
 
-Each template under `src/<id>/.devcontainer/` has one `Dockerfile` — the
+Except for Hermes, each template under `src/<id>/.devcontainer/` has one `Dockerfile` — the
 full build recipe (PowerShell installed directly via Microsoft's apt repo
 so later `pwsh` steps work at build time, Oh My Posh + theme,
 Terminal-Icons, an all-users PowerShell profile, the same prompt wired into
@@ -96,26 +97,24 @@ Terminal-Icons, an all-users PowerShell profile, the same prompt wired into
 CLIs, Codex's `AGENTS.md` symlinked to `~/.claude/CLAUDE.md`).
 `publish-<id>.yml` builds it and publishes it as `<id>-image`.
 
-The `docker-compose.yml` next to it does **not** build anything: it sets
-`image:` to that published package, so opening the devcontainer pulls the
-prebuilt image instead of reinstalling everything from scratch. The root
-`.devcontainer/` mirrors `ai-hermes-devbox` and pulls `ai-hermes-devbox-image`.
+For the other templates, `docker-compose.yml` uses the published image directly.
+For Hermes, Compose builds the sibling Dockerfile, which starts from the GHCR
+package and does not reinstall the shared tools. Keep the GHCR image name in
+the Dockerfile, not as the service's `image:` output tag. Edit the consumer
+Dockerfile for project-local layers; edit the recipe under `images/` for changes
+that should ship in the shared base.
 
-To bake a change into the shared image, edit the `Dockerfile` and push to
-`main` — the publish workflow rebuilds `<id>-image`. For a throwaway local
-layer, swap the `image:` line in `docker-compose.yml` for a `build:` block
-pointing at a small `Dockerfile` that does `FROM <id>-image`.
-
-`src/ai-hermes-devbox/.devcontainer/Dockerfile` consumes the official Hermes
+`images/ai-hermes-devbox/Dockerfile` consumes the official Hermes
 image directly. Update its digest to upgrade Hermes; do not run the Hermes
 installer or rebuild Webapp in this Dockerfile. Its development-tool versions
 are maintained alongside ai-devbox's. Bake GitHub CLI into the image; retain
 the common-utils and Azure Bicep Dev Container features and their lockfile.
 
 The Hermes consumer payload is exactly seven `.devcontainer/` files:
-`.env.example`, `.gitignore`, `Dockerfile`, `devcontainer-lock.json`,
-`devcontainer.json`, `docker-compose.yml` and `hermes_devbox.py`. Retain the
-Dockerfile. The standard-library-only Python helper owns preparation, service
+`.dockerignore`, `.env.example`, `.gitignore`, `Dockerfile`,
+`devcontainer-lock.json`, `devcontainer.json`, and `docker-compose.yml`.
+The build context excludes local settings by default. The Python helper lives
+with the publish recipe, not in the template. It owns preparation, service
 startup, CLI wrapping and Webapp opening; the image installs it at
 `/usr/local/lib/hermes_devbox.py` with command symlinks. Public commands remain
 `hermes`, `hermes-start-services` and `hermes-webapp-open`.

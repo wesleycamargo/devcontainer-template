@@ -1,10 +1,9 @@
 services:
   devcontainer:
-    # Pull the prebuilt image (CI builds it from this directory's Dockerfile
-    # and publishes it as ai-hermes-devbox-image). No local build step --
-    # for an extra local layer, swap this for a `build:` block pointing at a
-    # Dockerfile that does `FROM` this public image. Registry login is not required.
-    image: ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox-image:latest
+    # Build a project-local image on top of the public, prebuilt GHCR base.
+    build:
+      context: .
+      dockerfile: Dockerfile
     init: true
     # Reuse Docker's built-in bridge so Compose needs no per-project subnet.
     network_mode: bridge

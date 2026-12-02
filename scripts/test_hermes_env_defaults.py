@@ -12,7 +12,7 @@ from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location(
-    "env_runtime", ROOT / "src/ai-hermes-devbox/.devcontainer/hermes_devbox.py",
+    "env_runtime", ROOT / "images/ai-hermes-devbox/hermes_devbox.py",
 )
 runtime = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(runtime)

@@ -37,7 +37,7 @@ class HermesPublishDecisionTests(unittest.TestCase):
             self.assertTrue(module.should_publish("push", event))
         git.assert_called_once_with([
             "git", "diff", "--name-only", "-z", "a" * 40, "b" * 40,
-            "--", "src/ai-hermes-devbox/",
+            "--", "src/ai-hermes-devbox/", "images/ai-hermes-devbox/",
         ])
 
     def test_non_template_change_does_not_publish(self):
@@ -55,7 +55,7 @@ class HermesPublishDecisionTests(unittest.TestCase):
             }))
         git.assert_called_once_with([
             "git", "ls-tree", "-r", "--name-only", "-z", "b" * 40,
-            "--", "src/ai-hermes-devbox/",
+            "--", "src/ai-hermes-devbox/", "images/ai-hermes-devbox/",
         ])
 
     def test_bad_commit_identifier_fails_closed(self):
@@ -112,17 +112,35 @@ class HermesRealGitDecisionTests(unittest.TestCase):
         after = self.commit_file("scripts/example.py", "print('fixture')")
         self.assertFalse(self.decision(before, after))
 
+    def test_image_only_push_publishes(self):
+        before = self.commit_file("images/ai-hermes-devbox/hermes_devbox.py", "# before\n")
+        after = self.commit_file("images/ai-hermes-devbox/hermes_devbox.py", "# after\n")
+        self.assertTrue(self.decision(before, after))
+
     def test_initial_push_reads_real_tree(self):
         after = self.commit_file("src/ai-hermes-devbox/README.md", "template")
         self.assertTrue(self.decision("0" * 40, after))
 
 
 class HermesWorkflowTests(unittest.TestCase):
+    def test_pr_and_main_workflow_monitor_the_separate_image_context(self):
+        events = WORKFLOW.read_text().split("on:\n", 1)[1].split("  workflow_dispatch:\n", 1)[0]
+        for event in events.split("  push:\n", 1):
+            self.assertIn("      - 'images/ai-hermes-devbox/**'\n", event)
+
+    def test_both_ci_builds_use_the_publish_recipe_not_the_consumer_dockerfile(self):
+        text = WORKFLOW.read_text()
+        for name in ("Build validation image", "Build and push image"):
+            with self.subTest(step=name):
+                step = text.split(f"      - name: {name}\n", 1)[1].split("\n\n", 1)[0]
+                self.assertIn("          context: ./images/ai-hermes-devbox\n", step)
+                self.assertNotIn("          file:", step)
+
     def test_preflight_compiles_the_consolidated_runtime(self):
         text = WORKFLOW.read_text()
         preflight = text.split("  validate:\n", 1)[0]
         self.assertIn(
-            "python3 -m py_compile src/ai-hermes-devbox/.devcontainer/hermes_devbox.py",
+            "python3 -m py_compile images/ai-hermes-devbox/hermes_devbox.py",
             preflight,
         )
         for obsolete in ("entrypoint.sh", "start-services.sh", "hermes.sh", "webapp-open.py"):

@@ -2,6 +2,6 @@
   "id": "ai-hermes-devbox",
   "version": "0.29.0",
   "name": "AI Hermes Devbox (PowerShell)",
-  "description": "Prebuilt official Hermes Agent and Webapp with development tools, VS Code browser access, an opt-in dashboard, and a seven-file devcontainer payload retaining its Dockerfile and one Python runtime helper; no bundled project skills.",
+  "description": "Prebuilt Hermes Agent and Webapp with development tools, VS Code browser access, and an opt-in dashboard. Compose builds the local Dockerfile from the published base image.",
   "options": {}
 }

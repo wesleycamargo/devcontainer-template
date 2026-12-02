@@ -36,13 +36,14 @@ class Runtime:
         self.override = self.work / "compose.test.json"
         self.override.write_text(json.dumps({
             "services": {"devcontainer": {
-                "image": image,
+                "build": {"args": {"HERMES_DEVBOX_BASE_IMAGE": image}},
                 "volumes": [{"type": "bind", "source": str(workspace.parent),
                              "target": "/workspaces"}],
             }},
         }))
         self.env = {
             **os.environ,
+            "BUILDX_BUILDER": "default",
             "HERMES_AUTOSTART_SERVICES": "1",
             "HERMES_AUTOSTART_DASHBOARD": "0",
             "HERMES_SKILLS_INSTALL": "",
@@ -85,7 +86,7 @@ class Runtime:
         try:
             for project in self.projects:
                 cleanup(project, lambda: self.compose_command(
-                    project, "down", "-v", "--remove-orphans", check=False))
+                    project, "down", "-v", "--remove-orphans", "--rmi", "local", check=False))
                 for command in (("ps", "-aq"), ("volume", "ls", "-q")):
                     cleanup(project, lambda: self.docker(
                         *command, "--filter", f"label=com.docker.compose.project={project}",

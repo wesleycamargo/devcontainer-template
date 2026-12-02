@@ -21,7 +21,7 @@ esac
 command -v docker >/dev/null || { echo 'Docker is required; run on the Docker host.' >&2; exit 1; }
 docker info >/dev/null
 if [ "$checkpoint" = build ]; then
-  docker build -t "$IMAGE" "$REPO_ROOT/src/ai-hermes-devbox/.devcontainer"
+  docker build -t "$IMAGE" "$REPO_ROOT/images/ai-hermes-devbox"
   exit
 fi
 steps=("$checkpoint")

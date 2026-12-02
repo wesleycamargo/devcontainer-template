@@ -211,13 +211,16 @@ finally:
                 args = run.call_args.args[0]
                 self.assertIn("--env-file", args)
                 override = json.loads(runtime.override.read_text())["services"]["devcontainer"]
-                self.assertEqual(override["image"], "fixture:image")
+                self.assertNotIn("image", override)
+                self.assertEqual(override["build"], {"args": {"HERMES_DEVBOX_BASE_IMAGE": "fixture:image"}})
                 workspace = next(m for m in override["volumes"] if m["target"] == "/workspaces")
                 self.assertTrue(Path(workspace["source"]).is_relative_to(runtime.work))
                 self.assertNotIn("DEVBOX_HOST_HOME", runtime.env)
                 self.assertEqual(runtime.env["HERMES_AUTOSTART_DASHBOARD"], "0")
                 self.assertEqual(runtime.env["HERMES_AUTOSTART_SERVICES"], "1")
                 work = runtime.work
+            down = next(call.args[0] for call in run.call_args_list if "down" in call.args[0])
+            self.assertEqual(down[-5:], ["down", "-v", "--remove-orphans", "--rmi", "local"])
             self.assertFalse(work.exists())
 
     def test_cleanup_failure_is_not_reported_as_success(self):
@@ -253,7 +256,7 @@ finally:
                 failing_commands = {
                     "compose": ["docker", "compose", "--env-file", str(runtime.empty_env),
                                 "-p", first_project, "-f", str(module.CONTEXT / "docker-compose.yml"),
-                                "-f", str(runtime.override), "down", "-v", "--remove-orphans"],
+                                "-f", str(runtime.override), "down", "-v", "--remove-orphans", "--rmi", "local"],
                     "compose-containers": ["docker", "ps", "-aq", "--filter", project_filter],
                     "compose-volumes": ["docker", "volume", "ls", "-q", "--filter", project_filter],
                     "container": ["docker", "rm", "-f", "-v", first_container],

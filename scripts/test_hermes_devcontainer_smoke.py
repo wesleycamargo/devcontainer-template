@@ -140,8 +140,12 @@ class DevcontainerSmokeTests(unittest.TestCase):
         self.lock = json.dumps({"features": {key: {"version": "1.2.3", "integrity": "sha256-synthetic"} for key in FEATURES}})
         (self.config / "devcontainer.json").write_text("// JSONC whole-line comment\n" + json.dumps(self.manifest))
         (self.config / "devcontainer-lock.json").write_text(self.lock)
-        (self.config / "Dockerfile").write_text("FROM synthetic:fixture\nARG GITHUB_CLI_VERSION=2.103.3\n")
-        (self.config / "docker-compose.yml").write_text("services:\n  devcontainer:\n    image: synthetic:fixture\n")
+        consumer = ROOT / "src/ai-hermes-devbox/.devcontainer"
+        for name in ("Dockerfile", "docker-compose.yml", ".dockerignore"):
+            shutil.copyfile(consumer / name, self.config / name)
+        recipe = self.repo / "images/ai-hermes-devbox/Dockerfile"
+        recipe.parent.mkdir(parents=True)
+        recipe.write_text("FROM synthetic:builder\nARG GITHUB_CLI_VERSION=2.103.3\n")
         (self.config / ".gitignore").write_text(".env\n")
         (self.config / ".env.example").write_text("HERMES_AUTOSTART_DASHBOARD=0\n")
         (self.config / "nested").mkdir()
@@ -186,7 +190,7 @@ class DevcontainerSmokeTests(unittest.TestCase):
         self.assertEqual(docker, [["info"], [
             "compose", "-p", project, "-f", str(fixture / ".devcontainer/docker-compose.yml"),
             "-f", str(fixture / ".devcontainer/docker-compose.test.yml"),
-            "down", "-v", "--remove-orphans",
+            "down", "-v", "--remove-orphans", "--rmi", "local",
         ], ["ps", "-aq", "--filter", f"label=com.docker.compose.project={project}"],
             ["volume", "ls", "-q", "--filter", f"label=com.docker.compose.project={project}"],
         ], "cleanup may touch only this exact project; no global or foreign cleanup")
@@ -652,13 +656,16 @@ pgrep() {
         self.assertEqual(up["env"]["HERMES_AUTOSTART_DASHBOARD"], "0")
         self.assertIsNone(up["env"]["DEVBOX_HOST_HOME"])
         self.assertNotIn(".devcontainer/.env", snapshot["files"])
+        self.assertIn(".devcontainer/Dockerfile", snapshot["files"])
+        self.assertNotIn(".devcontainer/hermes_devbox.py", snapshot["files"])
         self.assertNotIn(".env", snapshot["files"])
         self.assertEqual(snapshot["tracked"], "tracked working-tree contents\n")
         self.assertEqual(snapshot["lock"], self.lock)
         expected = {**self.manifest, "dockerComposeFile": ["docker-compose.yml", "docker-compose.test.yml"]}
         self.assertEqual(snapshot["config"], expected)
         self.assertEqual(snapshot["override"], {"services": {"devcontainer": {
-            "image": 'fixture:image-with-"quote', "tmpfs": ["/workspaces/hermes-smoke-decoy"],
+            "build": {"args": {"HERMES_DEVBOX_BASE_IMAGE": 'fixture:image-with-"quote'}},
+            "tmpfs": ["/workspaces/hermes-smoke-decoy"],
         }}})
         self.assertTrue(snapshot["marker"].strip())
         self.assertIn("--frozen-lockfile", args)

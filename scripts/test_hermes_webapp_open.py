@@ -17,7 +17,7 @@ from unittest.mock import patch
 
 spec = importlib.util.spec_from_file_location(
     "webapp_open", Path(__file__).resolve().parents[1]
-    / "src/ai-hermes-devbox/.devcontainer/hermes_devbox.py")
+    / "images/ai-hermes-devbox/hermes_devbox.py")
 opener = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(opener)
 

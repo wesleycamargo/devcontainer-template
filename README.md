@@ -53,20 +53,18 @@ public templates above.
 
 ## How the images work
 
-Every template's `docker-compose.yml` sets `image:` to a prebuilt package and
-builds nothing locally; the `Dockerfile` next to it is the recipe CI builds from
-and publishes as `<template-id>-image`. Applying a template or rebuilding the
-container uses that prebuilt image. `ai-hermes-devbox` instead layers its
-development tools and development-shell lifecycle directly on the pinned official
-`nousresearch/hermes-agent` desktop release image; it does not derive from
-`ai-devbox-image`.
+Every template uses a prebuilt `<template-id>-image` package. The other
+templates refer to it directly in Compose. Hermes Compose instead builds its
+sibling `.devcontainer/Dockerfile`, which starts from the GHCR package and is
+available for project-specific layers. CI builds the published Hermes base
+separately from [`images/ai-hermes-devbox/Dockerfile`](images/ai-hermes-devbox/Dockerfile),
+on top of the pinned official Hermes desktop image, not `ai-devbox-image`.
 
-The Hermes template keeps its `Dockerfile` and ships exactly seven
-`.devcontainer/` files: `.env.example`, `.gitignore`, `Dockerfile`,
-`devcontainer-lock.json`, `devcontainer.json`, `docker-compose.yml` and
-`hermes_devbox.py`. One standard-library-only Python helper implements the
-devbox runtime, installed in the image behind the unchanged `hermes`,
-`hermes-start-services` and `hermes-webapp-open` commands. Fresh Hermes templates
+The Hermes template ships seven `.devcontainer/` files: `.dockerignore`,
+`.env.example`, `.gitignore`, `Dockerfile`, `devcontainer-lock.json`,
+`devcontainer.json`, and `docker-compose.yml`. The runtime helper lives under
+`images/ai-hermes-devbox/` and is installed in the base image behind `hermes`,
+`hermes-start-services`, and `hermes-webapp-open`. Fresh Hermes templates
 include no bundled `.agents/` skills or project-skills configuration hook.
 Reapplying does not automatically remove old project files; compare obsolete
 helpers and bundled skills with their previous template versions and remove
@@ -118,9 +116,10 @@ Then start it any of these ways:
 
 - VS Code: **Dev Containers: Reopen in Container**
 - `devcontainer up --workspace-folder .`
-- `docker compose -f .devcontainer/docker-compose.yml up -d`
+- `docker compose -f .devcontainer/docker-compose.yml up -d --build`
 
-There is no build step — `docker-compose.yml` pulls the prebuilt image.
+Compose builds a project-local image from the public, prebuilt GHCR base. It
+does not run the recipe that publishes the base image.
 
 ### 3. Credentials and persistence
 
@@ -134,7 +133,8 @@ stops the Compose project (`shutdownAction: stopCompose`).
 ### 4. Validation and tests
 
 AI Hermes Devbox ships no `.sh` helpers in its template or root `.devcontainer/`
-mirror. Its custom lifecycle and skills bootstrap use `hermes_devbox.py`;
+mirror. Its custom lifecycle and skills bootstrap use
+`images/ai-hermes-devbox/hermes_devbox.py`;
 `hermes`, `hermes-start-services` and `hermes-webapp-open` are Python command
 symlinks. Keep new runtime/helper logic in that Python module rather than adding
 shell-script files.
@@ -178,7 +178,7 @@ cleaning only the disposable project. Positive integer overrides are seconds:
 Hermes CI has one owner: `.github/workflows/publish-ai-hermes-devbox.yml` runs
 preflight → runtime validation → conditional deployment. Relevant pull requests
 and main updates validate; only a push to `main` changing `src/ai-hermes-devbox/**`
-or a manual dispatch publishes. There is no separate Hermes validation workflow.
+or `images/ai-hermes-devbox/**`, or a manual dispatch, publishes.
 
 ### 5. One-time publishing setup (maintainer only)
 

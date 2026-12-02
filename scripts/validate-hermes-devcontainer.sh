@@ -96,6 +96,8 @@ export HERMES_SKILLS_TAPS=
 # Inherited Compose overrides can refer to the operator's private env/config.
 unset COMPOSE_FILE COMPOSE_ENV_FILES
 export COMPOSE_DISABLE_ENV_FILE=1
+# The test base is loaded in the local Docker daemon, not in a remote builder.
+export BUILDX_BUILDER=default
 
 cleanup() {
   local result=$? cleanup_failed=0
@@ -107,7 +109,7 @@ cleanup() {
   if [ -f "$CONFIG/docker-compose.test.yml" ]; then
     run_bounded "$HERMES_SMOKE_CLEANUP_TIMEOUT" docker compose -p "$PROJECT" \
       -f "$CONFIG/docker-compose.yml" -f "$CONFIG/docker-compose.test.yml" \
-      down -v --remove-orphans >/dev/null || cleanup_failed=1
+      down -v --remove-orphans --rmi local >/dev/null || cleanup_failed=1
     run_bounded "$HERMES_SMOKE_CLEANUP_TIMEOUT" docker ps -aq \
       --filter "label=com.docker.compose.project=$PROJECT" > "$WORK/remaining-containers" || cleanup_failed=1
     run_bounded "$HERMES_SMOKE_CLEANUP_TIMEOUT" docker volume ls -q \
@@ -165,7 +167,7 @@ path.write_text(json.dumps(config, indent=2) + "\n")
 # JSON is valid YAML and safely encodes the supplied image identifier.
 Path(sys.argv[2]).write_text(json.dumps({
     "services": {"devcontainer": {
-        "image": sys.argv[3],
+        "build": {"args": {"HERMES_DEVBOX_BASE_IMAGE": sys.argv[3]}},
         "tmpfs": ["/workspaces/hermes-smoke-decoy"],
     }},
 }, indent=2) + "\n")
@@ -185,7 +187,7 @@ exec_in() {
     --user-data-folder "$WORK/cli-state" "$@"
 }
 
-EXPECTED_GH="$(python3 - "$CONFIG/Dockerfile" <<'PY'
+EXPECTED_GH="$(python3 - "$ROOT/images/ai-hermes-devbox/Dockerfile" <<'PY'
 from pathlib import Path
 import re
 import sys

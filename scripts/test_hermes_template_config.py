@@ -9,15 +9,16 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src/ai-hermes-devbox/.devcontainer"
+IMAGE_CONTEXT = ROOT / "images/ai-hermes-devbox"
 CONFIG_DIRS = (ROOT / ".devcontainer", SOURCE)
 EXPECTED_DEVCONTAINER_FILES = {
+    ".dockerignore",
     ".env.example",
     ".gitignore",
     "Dockerfile",
     "devcontainer-lock.json",
     "devcontainer.json",
     "docker-compose.yml",
-    "hermes_devbox.py",
 }
 
 
@@ -61,6 +62,25 @@ class PayloadInventoryTests(unittest.TestCase):
 
 
 class HermesTemplateConfigTests(unittest.TestCase):
+    def test_compose_builds_the_local_dockerfile_without_retagging_the_ghcr_image(self):
+        for directory in CONFIG_DIRS:
+            with self.subTest(directory=directory):
+                compose = (directory / "docker-compose.yml").read_text()
+                self.assertIn("    build:\n      context: .\n      dockerfile: Dockerfile\n", compose)
+                self.assertNotRegex(compose, r"(?m)^    image:")
+
+    def test_consumer_dockerfile_only_extends_the_published_image(self):
+        for directory in CONFIG_DIRS:
+            with self.subTest(directory=directory):
+                recipe = (directory / "Dockerfile").read_text().splitlines()
+                instructions = [line.strip() for line in recipe if line.strip() and not line.lstrip().startswith("#")]
+                self.assertEqual(instructions, [
+                    "ARG HERMES_DEVBOX_BASE_IMAGE=ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox-image:latest",
+                    "FROM ${HERMES_DEVBOX_BASE_IMAGE}",
+                ])
+
+    def test_publish_context_owns_the_builder_and_runtime(self):
+        self.assertEqual(payload_inventory(ROOT, IMAGE_CONTEXT), {".dockerignore", "Dockerfile", "hermes_devbox.py"})
 
     def test_workspace_is_exported_to_the_container_entrypoint(self):
         for directory in CONFIG_DIRS:
@@ -104,12 +124,12 @@ class HermesTemplateConfigTests(unittest.TestCase):
                 self.assertNotIn(
                     "ghcr.io/devcontainers/features/github-cli:1", config["features"],
                 )
-        dockerfile = (SOURCE / "Dockerfile").read_text()
+        dockerfile = (IMAGE_CONTEXT / "Dockerfile").read_text()
         self.assertRegex(dockerfile, r"(?m)^ARG GITHUB_CLI_VERSION=\S+$")
         self.assertIn("gh_${GITHUB_CLI_VERSION}_linux_", dockerfile)
 
     def test_azure_and_pester_modules_are_pinned_and_imported_by_the_image(self):
-        dockerfile = (SOURCE / "Dockerfile").read_text()
+        dockerfile = (IMAGE_CONTEXT / "Dockerfile").read_text()
         self.assertIn("ARG AZ_ACCOUNTS_VERSION=4.0.2", dockerfile)
         self.assertIn("ARG PESTER_VERSION=5.2.2", dockerfile)
         self.assertIn(

@@ -21,8 +21,9 @@ def should_publish(event_name, event):
         command = ["git", "ls-tree", "-r", "--name-only", "-z", after]
     else:
         command = ["git", "diff", "--name-only", "-z", before, after]
-    changed = subprocess.check_output(command + ["--", "src/ai-hermes-devbox/"])
-    return any(path.startswith(b"src/ai-hermes-devbox/") for path in changed.split(b"\0"))
+    return bool(subprocess.check_output(command + [
+        "--", "src/ai-hermes-devbox/", "images/ai-hermes-devbox/",
+    ]))
 
 
 if __name__ == "__main__":

@@ -15,7 +15,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "src/ai-hermes-devbox/.devcontainer"
+SOURCE = ROOT / "images/ai-hermes-devbox"
 CONFIGS = (SOURCE,)
 spec = importlib.util.spec_from_file_location("hermes_devbox", SOURCE / "hermes_devbox.py")
 runtime = importlib.util.module_from_spec(spec)
@@ -559,7 +559,7 @@ with (patch.object(runtime, "HOME", fixture / "home"),
     runtime.entrypoint(json.loads(sys.argv[3]))
 raise AssertionError("exec returned instead of replacing the interpreter")
 '''
-        for directory in (SOURCE, ROOT / ".devcontainer"):
+        for directory in CONFIGS:
             for command in (["sleep", "infinity"], ["custom-command", "literal argument"]):
                 with self.subTest(directory=directory, command=command), tempfile.TemporaryDirectory() as temporary:
                     fixture = Path(temporary)
@@ -599,12 +599,12 @@ raise AssertionError("exec returned instead of replacing the interpreter")
                 self.run_entrypoint(directory, existing=True)
 
     def test_dangling_env_symlink_is_replaced_without_creating_outside_target(self):
-        for directory in (SOURCE, ROOT / ".devcontainer"):
+        for directory in CONFIGS:
             with self.subTest(directory=directory):
                 self.run_entrypoint(directory, env_symlink="dangling")
 
     def test_valid_env_symlink_and_target_are_preserved(self):
-        for directory in (SOURCE, ROOT / ".devcontainer"):
+        for directory in CONFIGS:
             with self.subTest(directory=directory):
                 self.run_entrypoint(directory, env_symlink="valid")
 
@@ -858,18 +858,16 @@ class SkillsBootstrapTests(unittest.TestCase):
 
 class DispatchAndWrapperTests(unittest.TestCase):
     def test_image_marks_only_new_data_volumes_after_build_time_checks(self):
-        for directory in (SOURCE, ROOT / ".devcontainer"):
-            with self.subTest(directory=directory):
-                text = (directory / "Dockerfile").read_text()
-                sentinel = "install -o hermes -g hermes -m 600 /dev/null /home/hermes/.hermes/.devbox-new-volume"
-                self.assertIn(sentinel, text)
-                self.assertGreater(text.index(sentinel), text.index("hermes webapp --build-only"))
+        text = (SOURCE / "Dockerfile").read_text()
+        sentinel = "install -o hermes -g hermes -m 600 /dev/null /home/hermes/.hermes/.devbox-new-volume"
+        self.assertIn(sentinel, text)
+        self.assertGreater(text.index(sentinel), text.index("hermes webapp --build-only"))
 
     def test_image_and_compose_allow_workspace_writes_without_removing_home_scope(self):
-        for directory in (SOURCE, ROOT / ".devcontainer"):
+        self.assertIn("HERMES_WRITE_SAFE_ROOT=/home/hermes/.hermes:/workspaces",
+                      (SOURCE / "Dockerfile").read_text())
+        for directory in (ROOT / "src/ai-hermes-devbox/.devcontainer", ROOT / ".devcontainer"):
             with self.subTest(directory=directory):
-                self.assertIn("HERMES_WRITE_SAFE_ROOT=/home/hermes/.hermes:/workspaces",
-                              (directory / "Dockerfile").read_text())
                 self.assertIn('HERMES_WRITE_SAFE_ROOT: "${HERMES_WRITE_SAFE_ROOT:-/home/hermes/.hermes:/workspaces}"',
                               (directory / "docker-compose.yml").read_text())
 

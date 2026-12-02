@@ -6,18 +6,15 @@ Azure tooling preconfigured, plus the
 
 ## What's included
 
-The `.devcontainer/` payload is exactly seven files: `.env.example`,
-`.gitignore`, `Dockerfile`, `devcontainer-lock.json`, `devcontainer.json`,
-`docker-compose.yml` and `hermes_devbox.py`. The Dockerfile remains the image
-recipe. One standard-library-only Python helper implements preparation,
-CLI wrapping, service startup and Webapp opening; the image installs it at
-`/usr/local/lib/hermes_devbox.py` with command symlinks. Existing commands
-`hermes`, `hermes-start-services` and `hermes-webapp-open` remain unchanged.
+The seven `.devcontainer/` files are `.dockerignore`, `.env.example`,
+`.gitignore`, `Dockerfile`, `devcontainer-lock.json`, `devcontainer.json`, and
+`docker-compose.yml`. Compose builds the sibling Dockerfile from the published
+GHCR image. The recipe for the shared base lives outside the template.
 
-**No shell-script helpers in the template.** Custom entrypoint, startup,
-CLI-wrapper and skills-bootstrap logic belongs in `hermes_devbox.py`, not new
-`.sh` files. The root `.devcontainer/` mirror follows the same rule. The public
-commands above are symlinks to Python, not shell scripts.
+No runtime helpers are shipped in the template. The shared image installs
+`/usr/local/lib/hermes_devbox.py`, which implements preparation, CLI wrapping,
+service startup and Webapp opening. `hermes`, `hermes-start-services` and
+`hermes-webapp-open` remain unchanged.
 
 The maintainer repository still has existing Docker-host/CI validators such as
 `scripts/validate-hermes-runtime.sh` and `scripts/validate-hermes-devcontainer.sh`.
@@ -289,14 +286,11 @@ See [Hermes Webapp documentation](https://hermes-agent.nousresearch.com/docs/use
 
 ### The image
 
-`docker-compose.yml` sets `image:` to
-`ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox-image` — the
-prebuilt image. Its `Dockerfile` (which
-`.github/workflows/publish-ai-hermes-devbox.yml` builds and pushes) is
-`FROM nousresearch/hermes-agent:v0.23.6-desktop@sha256:...` plus PowerShell,
-Oh My Posh, Terminal-Icons, Claude Code, Codex and GitHub CLI. Hermes,
-Python, Node, Chromium and Webapp are reused from upstream. `docker-compose.yml`
-pulls our published image rather than building the recipe locally.
+`docker-compose.yml` builds the sibling `Dockerfile`. Its default base is
+`ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox-image:latest`,
+which already includes PowerShell, Oh My Posh, Terminal-Icons, Claude Code,
+Codex and GitHub CLI. The CI recipe that builds and publishes this shared base
+lives at `images/ai-hermes-devbox/Dockerfile` in the maintainer repository.
 
 ### Updating to the latest image
 
@@ -339,12 +333,10 @@ re-run `devcontainer templates apply` first — it overwrites your
 Named volumes (Claude, Codex,
 Hermes data) survive both steps.
 
-For your own customizations, add a second file (e.g. `Dockerfile.local`)
-that does `FROM
-ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox-image`
-followed by your `RUN`/`COPY` lines, and point `docker-compose.yml` at it
-with a `build:` block instead of `image:` — your layers sit on top of the
-prebuilt image, so rebuilds stay fast.
+For project-specific customizations, add `RUN` or `COPY` instructions after
+`FROM` in `.devcontainer/Dockerfile`. The build context is `.devcontainer/` and
+its `.dockerignore` excludes every file except `Dockerfile` by default. Allowlist
+only the specific files you need to `COPY`; do not include local `.env` files.
 
 ### Migration to the Python runtime
 
@@ -358,13 +350,13 @@ remove only unmodified copies:
 - `.devcontainer/hermes.sh`
 - `.devcontainer/start-services.sh`
 - `.devcontainer/webapp-open.py`
+- `.devcontainer/hermes_devbox.py` (now installed in the base image only)
 - `.devcontainer/scripts/configure-project-skills.sh`
 - Old bundled files under `.agents/`.
 
-Preserve user-created or edited files, reviewing and porting any needed
-customizations before deciding what to retain. Keep the `Dockerfile` and the
-other seven-file payload entries listed above. Pull the new image and recreate
-the container using the update instructions above; keep the same Compose
+Preserve user-created or edited files. Move local image customizations to the
+new consumer `Dockerfile`, which extends the published base. Pull the new image
+and recreate the container using the update instructions above; keep the same Compose
 project and named data volumes. The runtime commands are image-owned, so
 updating template files alone does not update their implementation.
 

@@ -60,18 +60,16 @@ and start a new Hermes chat to check the initial working directory.
 
 ## What runs
 
-The template keeps its `Dockerfile`. Its `.devcontainer/` payload contains
-exactly seven files: `.env.example`, `.gitignore`, `Dockerfile`,
-`devcontainer-lock.json`, `devcontainer.json`, `docker-compose.yml` and
-`hermes_devbox.py`. The standard-library-only Python helper implements
-preparation, CLI wrapping, service startup and Webapp opening. The image installs
-it at `/usr/local/lib/hermes_devbox.py` and creates command symlinks;
-`hermes`, `hermes-start-services` and `hermes-webapp-open` remain unchanged.
+The seven `.devcontainer/` files are `.dockerignore`, `.env.example`,
+`.gitignore`, `Dockerfile`, `devcontainer-lock.json`, `devcontainer.json`, and
+`docker-compose.yml`. Compose builds the sibling Dockerfile from the published
+GHCR image. Add project-specific layers there if needed; the recipe that builds
+the shared image lives separately under `images/ai-hermes-devbox/`.
 
-**No shell-script helpers in the template.** Custom entrypoint, startup,
-CLI-wrapper and skills-bootstrap logic belongs in `hermes_devbox.py`, not new
-`.sh` files. The root `.devcontainer/` mirror follows the same rule. The public
-commands above are symlinks to Python, not shell scripts.
+No runtime helpers are shipped in the template. The shared image installs
+`/usr/local/lib/hermes_devbox.py`, which implements preparation, CLI wrapping,
+service startup and Webapp opening. `hermes`, `hermes-start-services` and
+`hermes-webapp-open` remain unchanged.
 
 The maintainer repository still has existing Docker-host/CI validators such as
 `scripts/validate-hermes-runtime.sh` and `scripts/validate-hermes-devcontainer.sh`.
@@ -383,14 +381,15 @@ container startup.
 - **CI**: only `.github/workflows/publish-ai-hermes-devbox.yml` owns Hermes
   preflight → validation → conditional deployment. Relevant pull requests/main
   updates validate; only main pushes changing `src/ai-hermes-devbox/**` or
-  manual dispatch publish. There is no separate Hermes validation workflow.
+  `images/ai-hermes-devbox/**`, or manual dispatch, publish.
 - **Prebuilt runtime**: the official Desktop release base includes browser and
   computer-use. There is no Hermes installer or frontend compilation in our build.
 - **Old `hermes-data` volumes** may still hold unused `~/.hermes/hermes-agent`
   or `~/.hermes/node`; the entrypoint flags them and leaves them alone.
 
 Source: [`src/ai-hermes-devbox/`](../src/ai-hermes-devbox/) ·
-[`Dockerfile`](../src/ai-hermes-devbox/.devcontainer/Dockerfile) ·
+[consumer Dockerfile](../src/ai-hermes-devbox/.devcontainer/Dockerfile) ·
+[publish Dockerfile](../images/ai-hermes-devbox/Dockerfile) ·
 [`publish-ai-hermes-devbox.yml`](../.github/workflows/publish-ai-hermes-devbox.yml) ·
 [in-template README](../src/ai-hermes-devbox/README.md)
 
@@ -408,12 +407,13 @@ manually remove only unmodified copies:
 - `.devcontainer/hermes.sh`
 - `.devcontainer/start-services.sh`
 - `.devcontainer/webapp-open.py`
+- `.devcontainer/hermes_devbox.py` (now installed in the base image only)
 - `.devcontainer/scripts/configure-project-skills.sh`
 - Old bundled files under `.agents/`.
 
-Preserve user-created or edited files; review and port any needed customizations
-before deciding what to retain. Keep the `Dockerfile` and the other seven-file
-payload entries listed above. Pull the new image and recreate the container as
+Preserve user-created or edited files; port local image customizations to the
+new consumer `Dockerfile`, which now extends the published base rather than
+rebuilding it. Pull the new image and recreate the container as
 described under **Updating**, retaining the same Compose project and named data
 volumes. Updating template files alone does not change the image-owned runtime.
 
@@ -437,7 +437,7 @@ volumes. Updating template files alone does not change the image-owned runtime.
    `HERMES_SSH_PORT`/`HERMES_SSH_CWD` settings from `.env`, Compose overrides and
    host environment, and any old SSH port mappings, authorized-key mounts or
    `ssh-host-keys` volume declarations. If you merge manually instead of
-   reapplying, bring over the current Compose, entrypoint, lockfile and Dev
+   reapplying, bring over the current Compose, Dockerfile, lockfile and Dev
    Container configuration, including `shutdownAction: stopCompose`.
 4. Explicitly pull the new image on the Docker host; updating template files or
    rebuilding from cached `:latest` alone does not replace the old runtime:

@@ -10,8 +10,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCES = (
-    ROOT / "src/ai-hermes-devbox/.devcontainer/hermes_devbox.py",
-    ROOT / ".devcontainer/hermes_devbox.py",
+    ROOT / "images/ai-hermes-devbox/hermes_devbox.py",
     ROOT / "scripts/validate-hermes-runtime.py",
 )
 
