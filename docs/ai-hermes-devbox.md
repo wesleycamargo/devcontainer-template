@@ -367,14 +367,15 @@ container startup.
 - **Validation** (in the maintainer repo, on the Docker host): run
   `npm test && npm run check` and
   `python3 -B -m unittest discover -s scripts -p 'test_*hermes*.py' -v`.
-  Then run `./scripts/validate-hermes-runtime.sh build` and `all` (or one of
+  Then run `./scripts/validate-hermes-runtime.sh build` and `ci` (or one of
   `A`, `B`, `C`, `D`, `E`, `G`, `H`). A checks raw shell/tools/no listeners; B default
   services/dashboard opt-in; C isolated parallel projects/separate Codex credentials;
   D real disposable `devcontainer up` with CLI 0.90.0, actual features and frozen
   lockfile via `scripts/validate-hermes-devcontainer.sh`; E existing-volume
   migration; G Webapp HTTP auth; H representative flat-path/nested-path skill
-  installation. Bootstrap policy is covered by unit tests. VS Code browser opening remains manual;
-  SSH checkpoint F is removed.
+  installation against live GitHub catalogs. `ci` runs A–E and G; use `H` or
+  `all` to opt in to the live check. Bootstrap policy is covered by unit tests.
+  VS Code browser opening remains manual; SSH checkpoint F is removed.
 - **Smoke prerequisites**: checkpoint D also requires GNU coreutils `timeout`.
   Commands and cleanup operations have deadlines; cancellation stops only the
   owned child process group before cleaning the disposable project. Timeout

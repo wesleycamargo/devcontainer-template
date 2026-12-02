@@ -67,8 +67,20 @@ class RuntimeFixtureTests(unittest.TestCase):
         finally:
             runtime.temp.cleanup()
 
-    def test_shell_dispatches_h_once_in_all_and_accepts_h_alone(self):
+    def test_h_reports_which_probe_failed_and_its_stderr(self):
         module = self.module()
+        runtime = module.Runtime("fixture:image")
+        self.addCleanup(runtime.temp.cleanup)
+        for method, stage in (("docker", "bootstrap state"), ("user", "installed files")):
+            with (self.subTest(stage=stage), patch.object(runtime, "container", return_value="fixture"),
+                  patch.object(runtime, "idle"), patch.object(runtime, "docker"), patch.object(runtime, "user")):
+                getattr(runtime, method).side_effect = subprocess.CalledProcessError(
+                    1, ["docker", "exec"], stderr="specific inner error\n",
+                )
+                with self.assertRaisesRegex(RuntimeError, f"H: {stage}.*specific inner error"):
+                    module.check_h(runtime)
+
+    def test_shell_runs_release_checks_without_h_and_accepts_h_alone(self):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             log = work / "calls"
@@ -76,14 +88,24 @@ class RuntimeFixtureTests(unittest.TestCase):
                 path = work / tool
                 path.write_text('#!/bin/sh\nprintf "%s\\n" "$(basename "$0") $*" >> "$CALLS"\n')
                 path.chmod(0o755)
-            for checkpoint, expected in (("H", ["H"]), ("all", ["A", "B", "C", "E", "H"])):
+            for checkpoint, expected in (
+                ("H", ["H"]),
+                ("ci", ["A", "B", "C", "D", "E", "G"]),
+                ("all", ["A", "B", "C", "D", "E", "G", "H"]),
+            ):
                 log.write_text("")
                 result = subprocess.run(["/bin/bash", str(ROOT / "scripts/validate-hermes-runtime.sh"), checkpoint],
                     env={**os.environ, "PATH": str(work) + ":/usr/bin:/bin", "CALLS": str(log)},
                     text=True, capture_output=True, timeout=10)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                dispatched = [line.rsplit(" ", 1)[1] for line in log.read_text().splitlines()
-                              if "validate-hermes-runtime.py" in line]
+                dispatched = []
+                for line in log.read_text().splitlines():
+                    if "validate-hermes-runtime.py" in line:
+                        dispatched.append(line.rsplit(" ", 1)[1])
+                    elif "validate-hermes-devcontainer.sh" in line:
+                        dispatched.append("D")
+                    elif "validate-hermes-webapp.py" in line:
+                        dispatched.append("G")
                 self.assertEqual(dispatched, expected)
 
     def test_runtime_wrapper_is_executable(self):

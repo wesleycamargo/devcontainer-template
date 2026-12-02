@@ -54,13 +54,15 @@ templates and images.
   main updates validate; only main pushes changing `src/ai-hermes-devbox/**`
   or manual dispatch publish. Share the Buildx GHA layer cache; keep deployment
   gated by validation rather than adding a second validation workflow.
-- `scripts/validate-hermes-runtime.sh build|all|A|B|C|D|E|G` — Docker-host
+- `scripts/validate-hermes-runtime.sh build|ci|all|A|B|C|D|E|G|H` — Docker-host
   validation: A raw shell/tools/no listeners; B default gateway/Webapp and
   dashboard opt-in; C isolated parallel projects with separate Codex credentials;
   D real disposable `devcontainer up` via `scripts/validate-hermes-devcontainer.sh`
   (CLI 0.90.0, actual features, frozen lockfile); E existing-volume migration;
-  G Webapp HTTP auth. Keep credentials synthetic. VS Code browser opening is
-  manual; SSH checkpoint F and external Desktop integration are removed.
+  G Webapp HTTP auth. CI runs A–E and G; H installs skills from live GitHub
+  catalogs and runs only on demand (`H` or `all`). Keep credentials synthetic.
+  VS Code browser opening is manual; SSH checkpoint F and external Desktop
+  integration are removed.
 - `scripts/setup_github_publishing.py` — one-time GitHub-side setup helper
   (workflow token permissions, package visibility check). Requires `gh`
   authenticated with `packages` scope.

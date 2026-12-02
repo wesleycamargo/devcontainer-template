@@ -303,19 +303,26 @@ def check_h(runtime):
         "-e", "HERMES_SKILLS_TAPS=wesleycamargo/skills,mattpocock/skills",
         "-e", "HERMES_SKILLS_INSTALL=" + ",".join(skills))
     runtime.idle(name, timeout=600)
-    runtime.docker("exec", name, "python3", "-c", r"""
+    stage = "bootstrap state"
+    try:
+        runtime.docker("exec", name, "python3", "-c", r"""
 import json, sys
 from pathlib import Path
 state = json.loads(Path("/home/hermes/.hermes/.skills-bootstrap.json").read_text())
-assert state["taps"] == ["wesleycamargo/skills", "mattpocock/skills"]
-assert state["skills"] == sys.argv[1:]
+assert state["taps"] == ["wesleycamargo/skills", "mattpocock/skills"], "unexpected taps in bootstrap marker"
+assert state["skills"] == sys.argv[1:], "unexpected skills in bootstrap marker"
 """, *skills)
-    runtime.user(name, "python3", "-c", r"""
+        stage = "installed files"
+        runtime.user(name, "python3", "-c", r"""
 import sys
 from pathlib import Path
-assert all((Path.home() / ".hermes/skills" / skill.rsplit("/", 1)[-1] / "SKILL.md").is_file()
-           for skill in sys.argv[1:])
+for skill in sys.argv[1:]:
+    path = Path.home() / ".hermes/skills" / skill.rsplit("/", 1)[-1] / "SKILL.md"
+    assert path.is_file(), f"missing SKILL.md for {skill}"
 """, *skills)
+    except subprocess.CalledProcessError as error:
+        detail = (error.stderr or "").strip() or "no stderr captured"
+        raise RuntimeError(f"H: {stage} probe exited {error.returncode}: {detail}") from None
     print("PASS H: representative flat-path and nested-path skills installed", flush=True)
 
 

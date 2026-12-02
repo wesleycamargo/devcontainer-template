@@ -133,7 +133,8 @@ class HermesWorkflowTests(unittest.TestCase):
         text = WORKFLOW.read_text()
         self.assertIn("pull_request:", text)
         self.assertIn("workflow_dispatch:", text)
-        self.assertEqual(text.count("run: bash scripts/validate-hermes-runtime.sh all"), 1)
+        self.assertEqual(text.count("run: bash scripts/validate-hermes-runtime.sh ci\n"), 1)
+        self.assertNotRegex(text, r"validate-hermes-runtime\.sh (?:all|H)\b")
         self.assertNotIn("name: Validate Hermes SSH gateway", text)
 
     def test_preflight_blocks_validation_and_publication(self):
@@ -149,10 +150,10 @@ class HermesWorkflowTests(unittest.TestCase):
     def test_runtime_features_can_extend_the_daemon_local_validation_image(self):
         text = WORKFLOW.read_text()
         step = text.split(
-            "      - name: Run runtime checkpoints A through E, Webapp G and skills H\n", 1
+            "      - name: Run required runtime checkpoints\n", 1
         )[1].split("\n\n", 1)[0]
         self.assertIn("        env:\n          BUILDX_BUILDER: default\n", step)
-        self.assertIn("run: bash scripts/validate-hermes-runtime.sh all", step)
+        self.assertIn("run: bash scripts/validate-hermes-runtime.sh ci", step)
         self.assertIn("cache-to: type=gha,mode=max,scope=ai-hermes-devbox", text)
 
     def test_published_image_supports_apple_silicon_and_x86_64(self):

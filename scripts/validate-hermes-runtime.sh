@@ -15,8 +15,8 @@ do_G() {
 
 checkpoint="${1:-all}"
 case "$checkpoint" in
-  build|all|A|B|C|D|E|G|H) ;;
-  *) echo "usage: $0 [build|all|A|B|C|D|E|G|H]" >&2; exit 2 ;;
+  build|ci|all|A|B|C|D|E|G|H) ;;
+  *) echo "usage: $0 [build|ci|all|A|B|C|D|E|G|H]" >&2; exit 2 ;;
 esac
 command -v docker >/dev/null || { echo 'Docker is required; run on the Docker host.' >&2; exit 1; }
 docker info >/dev/null
@@ -25,8 +25,11 @@ if [ "$checkpoint" = build ]; then
   exit
 fi
 steps=("$checkpoint")
-if [ "$checkpoint" = all ]; then
-  steps=(A B C D E G H)
+if [[ "$checkpoint" == ci || "$checkpoint" == all ]]; then
+  steps=(A B C D E G)
+  if [ "$checkpoint" = all ]; then
+    steps+=(H)
+  fi
 fi
 for step in "${steps[@]}"; do
   printf '\n== %s: Hermes runtime ==\n' "$step"

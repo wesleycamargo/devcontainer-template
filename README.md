@@ -149,7 +149,7 @@ Run these on the **WSL host** where Docker runs, not inside the devcontainer:
 npm test && npm run check
 python3 -B -m unittest discover -s scripts -p 'test_*hermes*.py' -v
 ./scripts/validate-hermes-runtime.sh build   # build the test image first
-./scripts/validate-hermes-runtime.sh all     # or a single checkpoint: A, B, C, D, E, G, H
+./scripts/validate-hermes-runtime.sh ci      # required checks: A, B, C, D, E, G
 bash scripts/test_ai_openhands_devbox.sh     # static config checks (any shell)
 ```
 
@@ -157,7 +157,9 @@ Checkpoint A checks raw image shell/tools with no listeners; B checks the defaul
 gateway/Webapp and dashboard opt-in; C checks isolated projects with separate
 Codex credentials; D runs a disposable `devcontainer up` with CLI 0.90.0, actual features
 and a frozen lockfile; E checks existing-volume migration; G checks Webapp HTTP
-authentication; H smoke-tests one flat-path skill and one nested-path skill. D uses
+authentication. Run `./scripts/validate-hermes-runtime.sh H` on demand to install
+one flat-path and one nested-path skill from live GitHub catalogs, or `all` to
+run every checkpoint including H. H does not gate publication. D uses
 `scripts/validate-hermes-devcontainer.sh`. Opening the
 browser through the VS Code opener remains manual; there is no SSH checkpoint F.
 
@@ -195,7 +197,7 @@ message overrides) and republishes the template and its image.
 | Script                                          | Where it runs        | Purpose                                                     |
 | ----------------------------------------------- | -------------------- | ----------------------------------------------------------- |
 | `scripts/setup-devcontainer-client.ps1`         | Windows host         | Install prerequisites + `gh`/Docker ghcr.io login           |
-| `scripts/validate-hermes-runtime.sh`            | Docker host          | Hermes runtime checks (`build`, `all`, `A`, `B`, `C`, `D`, `E`, `G`, `H`) |
+| `scripts/validate-hermes-runtime.sh`            | Docker host          | Hermes runtime checks (`build`, `ci`, `all`, `A`, `B`, `C`, `D`, `E`, `G`, `H`) |
 | `scripts/validate-hermes-devcontainer.sh`       | Docker host          | Disposable Dev Container CLI validation with real features and frozen lockfile |
 | `scripts/test_ai_openhands_devbox.sh`           | anywhere             | Static config checks for the OpenHands template             |
 | `scripts/setup_github_publishing.py`            | anywhere with `gh`   | One-time GitHub publishing setup                            |
