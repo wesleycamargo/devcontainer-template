@@ -76,13 +76,21 @@ if not model.get("default"):
 print("configured openai-codex; existing login and model choice preserved")
 """)
 
+TERMINAL_BACKEND = """def is_local_backend(terminal, bootstrap=""):
+    backend = (terminal.get("backend") or bootstrap or terminal.get("env_type")
+               or os.environ.get("TERMINAL_ENV") or "local")
+    return str(backend).strip().lower() == "local"
+
+
+"""
+
 ENV_DEFAULTS = """import os
 from urllib.parse import urlsplit
 from hermes_cli.config import (
     atomic_config_write, get_config_path, require_readable_config_before_write,
 )
 
-mapping = {
+""" + TERMINAL_BACKEND + """mapping = {
     "HERMES_MODEL_PROVIDER": ("model", "provider"),
     "HERMES_DEFAULT_MODEL": ("model", "default"),
     "HERMES_MODEL_BASE_URL": ("model", "base_url"),
@@ -93,12 +101,14 @@ mapping = {
     "HERMES_WEBAPP_HOST": ("webapp", "host"),
     "HERMES_WEBAPP_PORT": ("webapp", "port"),
 }
-if os.environ.get("HERMES_DEVBOX_WORKSPACE"):
-    # The Dev Container owns cwd; the legacy bootstrap input is standalone-only.
-    del mapping["HERMES_TERMINAL_CWD"]
 path = get_config_path()
 config = require_readable_config_before_write(path) if any(
     os.environ.get(name, "").strip() for name in mapping) else {}
+terminal = config.get("terminal", {})
+if (os.environ.get("HERMES_DEVBOX_WORKSPACE") and isinstance(terminal, dict)
+        and is_local_backend(terminal, os.environ.get("HERMES_TERMINAL_BACKEND", "").strip())):
+    # The workspace owns the local cwd, not the cwd on a remote or sandbox backend.
+    del mapping["HERMES_TERMINAL_CWD"]
 updates = {}
 for name, (section, key) in mapping.items():
     raw = os.environ.get(name, "").strip()
@@ -156,18 +166,21 @@ for section in ("terminal", "webapp"):
         raise ValueError(f"{section} must be a mapping")
 """
 
-WORKSPACE_DEFAULT = """import sys
+WORKSPACE_DEFAULT = """import os
+import sys
 from hermes_cli.config import (
     atomic_config_write, get_config_path, require_readable_config_before_write,
 )
 
-path = get_config_path()
+""" + TERMINAL_BACKEND + """path = get_config_path()
 config = require_readable_config_before_write(path)
 terminal = config.get("terminal", {})
 if not isinstance(terminal, dict):
     raise ValueError("terminal must be a mapping")
 cwd = sys.argv[1]
 managed = sys.argv[2] == "1"
+if managed and not is_local_backend(terminal):
+    sys.exit(0)
 if "cwd" not in terminal or (managed and terminal["cwd"] != cwd):
     config["terminal"] = {**terminal, "cwd": cwd}
     atomic_config_write(path, config)
@@ -337,7 +350,10 @@ def run_hermes(args):
     official = str(RUNTIME / ".venv/bin/hermes")
     env = runtime_environment()
     workspace = devcontainer_workspace()
-    if workspace is not None:
+    # Hermes resolves explicit directories and worktrees relative to the caller.
+    options = args[:args.index("--")] if "--" in args else args
+    explicit_project = any(arg in {"--in", "--worktree", "-w"} or arg.startswith("--in=") for arg in options)
+    if workspace is not None and not explicit_project:
         os.chdir(workspace)
         env["PWD"] = str(workspace)
     return os.execvpe(official, [official, *args], env)

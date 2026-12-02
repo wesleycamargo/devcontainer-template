@@ -455,6 +455,7 @@ codex() { record_tool codex "$@"; }
         code = payload[payload.index("bash") + 2]
         self.assertIn('test "$HERMES_DEVBOX_WORKSPACE" = "/workspaces/$1"', code)
         self.assertIn('test "$(hermes config get terminal.cwd)" = "/workspaces/$1"', code)
+        self.assertIn('cd / && EDITOR=/bin/pwd hermes config edit', code)
 
     def test_gateway_payload_requires_the_exact_workspace_cwd(self):
         result, calls = self.run_smoke()
@@ -465,7 +466,14 @@ codex() { record_tool codex "$@"; }
   if [[ "$1" = "-d" && "$2" = "/workspaces/hermes-smoke-decoy" ]]; then return 0; fi
   builtin test "$@"
 }
-hermes() { printf '%s\n' "/workspaces/$WORKSPACE_NAME"; }
+hermes() {
+  if [[ "$*" = "config edit" ]]; then
+    [[ "$PWD" = / && "$EDITOR" = /bin/pwd ]] || return 1
+    printf '%s\n' "${SIMULATED_LAUNCHER_CWD:-/workspaces/$WORKSPACE_NAME}"
+  else
+    printf '%s\n' "/workspaces/$WORKSPACE_NAME"
+  fi
+}
 pgrep() {
   case "${SIMULATED_GATEWAY:-one}" in
     one) printf '%s\n' 4242 ;;
@@ -476,17 +484,20 @@ pgrep() {
 readlink() { printf '%s\n' "${SIMULATED_CWD:-/workspaces/$WORKSPACE_NAME}"; }
 '''
         project = args[-1]
-        for gateway, cwd, expected in (
-            ("one", f"/workspaces/{project}", 0),
-            ("one", "/wrong", 1), ("none", f"/workspaces/{project}", 1),
-            ("many", f"/workspaces/{project}", 1),
+        workspace = f"/workspaces/{project}"
+        for gateway, cwd, launcher_cwd, expected in (
+            ("one", workspace, workspace, 0),
+            ("one", workspace, "/", 1),
+            ("one", "/wrong", workspace, 1),
+            ("none", workspace, workspace, 1),
+            ("many", workspace, workspace, 1),
         ):
-            with self.subTest(gateway=gateway, cwd=cwd):
+            with self.subTest(gateway=gateway, cwd=cwd, launcher_cwd=launcher_cwd):
                 checked = subprocess.run(
                     ["bash", "-euc", prelude + code, "gateway-cwd", project],
                     env={**self.env, "SIMULATED_GATEWAY": gateway, "SIMULATED_CWD": cwd,
-                         "WORKSPACE_NAME": project,
-                         "HERMES_DEVBOX_WORKSPACE": f"/workspaces/{project}"},
+                         "SIMULATED_LAUNCHER_CWD": launcher_cwd, "WORKSPACE_NAME": project,
+                         "HERMES_DEVBOX_WORKSPACE": workspace},
                     text=True, capture_output=True, timeout=10,
                 )
                 self.assertEqual(bool(checked.returncode), bool(expected), checked.stdout + checked.stderr)

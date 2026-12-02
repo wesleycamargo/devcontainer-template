@@ -248,6 +248,9 @@ exec_in bash -euc '
   test -d /workspaces/hermes-smoke-decoy
   test "$HERMES_DEVBOX_WORKSPACE" = "/workspaces/$1"
   test "$(hermes config get terminal.cwd)" = "/workspaces/$1"
+  # The editor subprocess inherits the CLI cwd without needing a model or login.
+  launcher_output=$(cd / && EDITOR=/bin/pwd hermes config edit)
+  grep -Fxq -- "/workspaces/$1" <<< "$launcher_output"
   mapfile -t gateway_pids < <(pgrep -f "[h]ermes gateway([[:space:]]|$)|[h]ermes_cli[.]main.* gateway([[:space:]]|$)")
   test "${#gateway_pids[@]}" -eq 1
   test "$(readlink "/proc/${gateway_pids[0]}/cwd")" = "/workspaces/$1"

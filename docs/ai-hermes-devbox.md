@@ -51,9 +51,10 @@ locally, choosing an available port for each project.
 
 The Dev Container opens the project at `/workspaces/${localWorkspaceFolderBasename}`.
 Hermes starts in the same directory, even when its CLI is launched from elsewhere
-in the container. Gateway startup also sets `terminal.cwd` to that directory,
-correcting stale values in existing Hermes volumes. `HERMES_TERMINAL_CWD` is only
-used as a bootstrap default outside the Dev Container. After updating the
+in the container, unless you explicitly select a directory with `--in` or a
+worktree with `--worktree`. For the local terminal backend, gateway startup also
+sets `terminal.cwd` to the workspace, correcting stale values in existing Hermes
+volumes. Non-local backends keep their own terminal directory. After updating the
 Dev Container files and pulling the matching image, rebuild/reopen the container
 and start a new Hermes chat to check the initial working directory.
 
@@ -99,7 +100,7 @@ No custom sshd, port 2222, SSH host-key volume or SSH overlay remains.
 
 ## Optional Hermes defaults
 
-Copy `.devcontainer/.env.example` to `.devcontainer/.env` before opening or recreating the container. Uncomment `HERMES_MODEL_PROVIDER` and `HERMES_DEFAULT_MODEL`, replacing the model ID with one supported by that provider. Uncomment other entries only when needed: `HERMES_MODEL_BASE_URL`, `HERMES_TERMINAL_BACKEND`, `HERMES_TERMINAL_TIMEOUT`, `HERMES_WEBAPP_ENABLED`, `HERMES_WEBAPP_HOST`, and `HERMES_WEBAPP_PORT`. `HERMES_TERMINAL_CWD` applies only outside the Dev Container.
+Copy `.devcontainer/.env.example` to `.devcontainer/.env` before opening or recreating the container. Uncomment `HERMES_MODEL_PROVIDER` and `HERMES_DEFAULT_MODEL`, replacing the model ID with one supported by that provider. Uncomment other entries only when needed: `HERMES_MODEL_BASE_URL`, `HERMES_TERMINAL_BACKEND`, `HERMES_TERMINAL_TIMEOUT`, `HERMES_WEBAPP_ENABLED`, `HERMES_WEBAPP_HOST`, and `HERMES_WEBAPP_PORT`. `HERMES_TERMINAL_CWD` supplies a bootstrap default outside the Dev Container or when using a non-local terminal backend.
 
 These are initial defaults, not forced overrides. Saved Hermes settings always win, including false or empty values; blank environment inputs do nothing. Later edits to this file do not replace saved choices. Use `hermes model` or `hermes config set model.default YOUR_MODEL_ID` to change an existing model, and recreate after active work finishes while retaining named volumes.
 

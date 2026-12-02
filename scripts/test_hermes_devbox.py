@@ -272,6 +272,23 @@ class DashboardStartupTests(unittest.TestCase):
         self.assertEqual(result.writes, [])
         self.assertEqual(result.workdirs, [str(result.workspace_root / "project")])
 
+    def test_declared_workspace_does_not_replace_nonlocal_cwd(self):
+        for terminal in ({"backend": "ssh", "cwd": "/srv/agent-project"},
+                         {"backend": "docker", "cwd": "/sandbox/project"},
+                         {"env_type": "ssh", "cwd": "/srv/legacy-project"},
+                         {"backend": "ssh"}):
+            with self.subTest(terminal=terminal):
+                result = self.run_starter(declared_workspace="project", config={"terminal": terminal})
+                self.assertEqual(json.loads(result.raw_config)["terminal"], terminal)
+                self.assertEqual(result.workdirs, [str(result.workspace_root / "project")])
+
+    def test_declared_workspace_keeps_the_nonlocal_bootstrap_cwd(self):
+        result = self.run_starter(declared_workspace="project", extra_env={
+            "HERMES_TERMINAL_BACKEND": "ssh", "HERMES_TERMINAL_CWD": "/srv/agent-project",
+        })
+        self.assertEqual(json.loads(result.raw_config)["terminal"],
+                         {"backend": "ssh", "cwd": "/srv/agent-project"})
+
     def test_nonmapping_terminal_config_blocks_defaults_and_service_start(self):
         raw = json.dumps({"terminal": False})
         result = self.run_starter(config=raw, expected_code=1)
@@ -918,6 +935,29 @@ class DispatchAndWrapperTests(unittest.TestCase):
                     os.chdir(caller)
             self.assertEqual(seen, [(workspace.resolve(), str(workspace),
                                     ["/opt/hermes/.venv/bin/hermes", "--version"])])
+
+    def test_nonroot_preserves_caller_cwd_for_explicit_project_options(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspaces = Path(directory)
+            workspace = workspaces / "project"
+            workspace.mkdir()
+            caller = workspace / "subdir"
+            caller.mkdir()
+            original = Path.cwd()
+            options = (["--in", "."], ["chat", "--in=.."], ["--worktree"], ["-w"])
+            with (patch.dict(os.environ, {"HERMES_DEVBOX_WORKSPACE": str(workspace)}, clear=True),
+                  patch.object(runtime, "WORKSPACES", workspaces),
+                  patch.object(runtime.os, "geteuid", return_value=1000)):
+                for args in options:
+                    with (self.subTest(args=args),
+                          patch.object(runtime.os, "execvpe", side_effect=lambda *unused: Path.cwd()) as execute):
+                        try:
+                            os.chdir(caller)
+                            actual = runtime.run_hermes(args)
+                        finally:
+                            os.chdir(original)
+                        self.assertEqual(actual, caller.resolve())
+                        self.assertEqual(execute.call_args.args[1][1:], args)
 
     def test_nonroot_rejects_an_invalid_declared_workspace(self):
         with tempfile.TemporaryDirectory() as directory:
