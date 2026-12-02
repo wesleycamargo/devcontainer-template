@@ -101,7 +101,7 @@ alone and prints cleanup guidance in `docker compose logs devcontainer`; they
 are no longer used by the active `hermes` executable.
 
 **Codex / ChatGPT shortcut.** On first start, `hermes-start-services` imports
-a valid in-container Codex login and defaults to `openai-codex` / `gpt-6.1-sol` with medium reasoning.
+a valid in-container Codex login and defaults to `openai-codex` / `gpt-6.2-sol` with medium reasoning.
 Explicit provider and model choices and existing Hermes logins are preserved.
 Each project imports its own Codex credentials into its Hermes store.
 No interactive Hermes login is started.

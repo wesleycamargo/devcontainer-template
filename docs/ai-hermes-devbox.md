@@ -349,7 +349,7 @@ container startup.
   or update project skills.
 - **Codex/ChatGPT shortcut**: after signing into Codex inside the container,
   run `hermes-start-services` to import that login and default to
-  `openai-codex` / `gpt-6.1-sol` with medium reasoning. Explicit provider and
+  `openai-codex` / `gpt-6.2-sol` with medium reasoning. Explicit provider and
   model choices and existing Hermes logins are preserved. If the initial Codex
   access token has expired, renew it in the container and run the command again.
 - **Refresh limitation**: Hermes and Codex CLI renew credentials separately.

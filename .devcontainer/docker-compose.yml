@@ -6,6 +6,8 @@ services:
     # Dockerfile that does `FROM` this public image. Registry login is not required.
     image: ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox-image:latest
     init: true
+    # Reuse Docker's built-in bridge so Compose needs no per-project subnet.
+    network_mode: bridge
     # No `command:` override. The image prepares user data and defaults to
     # `sleep infinity` as hermes, keeping the development shell available.
     #

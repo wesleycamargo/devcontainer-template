@@ -36,7 +36,7 @@ SKILL_IDENTIFIER = re.compile(
 )
 
 # Maintainer defaults: edit here, then mirror this helper to root .devcontainer/.
-DEFAULT_CODEX_MODEL = "gpt-6.1-sol"
+DEFAULT_CODEX_MODEL = "gpt-6.2-sol"
 DEFAULT_REASONING_EFFORT = "medium"
 FLOORPLAN_REPOSITORY = "haydenschmitty/floorplan"
 FLOORPLAN_REF = "94f81b463b7617e06d873ac71323ce71644c8399"
