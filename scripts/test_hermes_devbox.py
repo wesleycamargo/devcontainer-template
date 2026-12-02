@@ -857,6 +857,48 @@ class DispatchAndWrapperTests(unittest.TestCase):
             self.assertEqual(env[key], value)
         self.assertTrue(env["PATH"].startswith("/usr/local/bin:/home/hermes/.local/bin:"))
 
+    def test_nonroot_launches_hermes_at_the_declared_workspace(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspaces = Path(directory)
+            workspace = workspaces / "project with spaces"
+            workspace.mkdir()
+            (workspaces / "not-the-workspace").mkdir()
+            caller = Path.cwd()
+            seen = []
+
+            def exec_hermes(program, args, env):
+                seen.append((Path.cwd(), env.get("PWD"), args))
+
+            with (patch.dict(os.environ, {"HERMES_DEVBOX_WORKSPACE": str(workspace)}, clear=True),
+                  patch.object(runtime, "WORKSPACES", workspaces),
+                  patch.object(runtime.os, "geteuid", return_value=1000),
+                  patch.object(runtime.os, "execvpe", side_effect=exec_hermes)):
+                try:
+                    runtime.run_hermes(["--version"])
+                finally:
+                    os.chdir(caller)
+            self.assertEqual(seen, [(workspace.resolve(), str(workspace),
+                                    ["/opt/hermes/.venv/bin/hermes", "--version"])])
+
+    def test_nonroot_rejects_an_invalid_declared_workspace(self):
+        with tempfile.TemporaryDirectory() as directory:
+            workspaces = Path(directory) / "workspaces"
+            workspaces.mkdir()
+            outside = Path(directory) / "outside"
+            outside.mkdir()
+            (workspaces / "symlink").symlink_to(outside, target_is_directory=True)
+            for value in ("", "relative", str(outside), str(workspaces / ".."),
+                          str(workspaces / "missing"),
+                          str(workspaces / "symlink"), str(workspaces / "${localWorkspaceFolderBasename}")):
+                with (self.subTest(value=value),
+                      patch.dict(os.environ, {"HERMES_DEVBOX_WORKSPACE": value}, clear=True),
+                      patch.object(runtime, "WORKSPACES", workspaces),
+                      patch.object(runtime.os, "geteuid", return_value=1000),
+                      patch.object(runtime.os, "execvpe") as execute):
+                    with self.assertRaisesRegex(RuntimeError, "invalid HERMES_DEVBOX_WORKSPACE"):
+                        runtime.run_hermes(["--version"])
+                    execute.assert_not_called()
+
     def test_explicit_home_safe_root_and_runtime_directory_are_preserved(self):
         env = runtime.runtime_environment({"HOME": "/custom", "HERMES_HOME": "/data",
             "HERMES_WRITE_SAFE_ROOT": "/safe", "XDG_RUNTIME_DIR": "/runtime"})

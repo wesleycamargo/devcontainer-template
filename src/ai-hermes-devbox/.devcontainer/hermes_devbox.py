@@ -313,12 +313,29 @@ def prepare_floorplan_plugin(home):
     return True
 
 
+def devcontainer_workspace():
+    value = os.environ.get("HERMES_DEVBOX_WORKSPACE")
+    if value is None:
+        return None
+    workspace = Path(value)
+    if (not workspace.is_absolute() or workspace.parent != WORKSPACES or workspace.name == ".."
+            or "${localWorkspaceFolderBasename}" in value
+            or not workspace.is_dir() or workspace.is_symlink()):
+        raise RuntimeError("invalid HERMES_DEVBOX_WORKSPACE; rebuild/reopen the Dev Container")
+    return workspace
+
+
 def run_hermes(args):
     if os.geteuid() == 0:
         return os.execvp("/usr/sbin/runuser", ["/usr/sbin/runuser", "-u", "hermes", "--",
                                              "/usr/local/bin/hermes", *args])
     official = str(RUNTIME / ".venv/bin/hermes")
-    return os.execvpe(official, [official, *args], runtime_environment())
+    env = runtime_environment()
+    workspace = devcontainer_workspace()
+    if workspace is not None:
+        os.chdir(workspace)
+        env["PWD"] = str(workspace)
+    return os.execvpe(official, [official, *args], env)
 
 
 def entrypoint(args):
