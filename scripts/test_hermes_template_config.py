@@ -62,6 +62,13 @@ class PayloadInventoryTests(unittest.TestCase):
 
 class HermesTemplateConfigTests(unittest.TestCase):
 
+    def test_workspace_is_exported_to_the_container_entrypoint(self):
+        for directory in CONFIG_DIRS:
+            with self.subTest(directory=directory):
+                config = read_jsonc(directory / "devcontainer.json")
+                self.assertEqual(config.get("containerEnv", {}).get("HERMES_DEVBOX_WORKSPACE"),
+                                 config["workspaceFolder"])
+
     def test_devcontainer_payloads_contain_exactly_seven_files(self):
         for directory in CONFIG_DIRS:
             with self.subTest(directory=str(directory.relative_to(ROOT))):
