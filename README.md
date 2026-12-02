@@ -58,7 +58,7 @@ builds nothing locally; the `Dockerfile` next to it is the recipe CI builds from
 and publishes as `<template-id>-image`. Applying a template or rebuilding the
 container uses that prebuilt image. `ai-hermes-devbox` instead layers its
 development tools and development-shell lifecycle directly on the pinned official
-`nousresearch/hermes-agent:main-desktop` image; it does not derive from
+`nousresearch/hermes-agent` desktop release image; it does not derive from
 `ai-devbox-image`.
 
 The Hermes template keeps its `Dockerfile` and ships exactly seven

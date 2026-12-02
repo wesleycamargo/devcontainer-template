@@ -113,9 +113,8 @@ Environment bootstrap runs before Codex seeding and Webapp fallbacks. Unrequeste
 
 ## Webapp in VS Code
 
-The image reuses `nousresearch/hermes-agent:main-desktop`, pinned to the
-multi-arch digest `sha256:4566f80ee2f594cbd514719a6ba729426f9344eb545f3de4361d2af1a236c5be`
-(commit `84a0301415edd6d1385207ec96e4d7f2b6c1fcd9`, built 2026-11-05).
+The image reuses `nousresearch/hermes-agent:v0.23.6-desktop`, pinned to the
+multi-arch digest `sha256:458f6f0e3f78fb304d26045f8aada75044ccb7475c0245444bfae59b2a1102f9`.
 Hermes and Webapp are already built upstream; our build adds development tools
 including GitHub CLI (`gh`). It is baked into the image rather than installed
 by a Dev Container feature; common-utils and Azure Bicep features remain.
@@ -384,7 +383,7 @@ container startup.
   preflight → validation → conditional deployment. Relevant pull requests/main
   updates validate; only main pushes changing `src/ai-hermes-devbox/**` or
   manual dispatch publish. There is no separate Hermes validation workflow.
-- **Prebuilt runtime**: the official `main-desktop` base includes browser and
+- **Prebuilt runtime**: the official Desktop release base includes browser and
   computer-use. There is no Hermes installer or frontend compilation in our build.
 - **Old `hermes-data` volumes** may still hold unused `~/.hermes/hermes-agent`
   or `~/.hermes/node`; the entrypoint flags them and leaves them alone.

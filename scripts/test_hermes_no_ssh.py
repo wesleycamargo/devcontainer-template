@@ -128,8 +128,11 @@ class NoSshImageTests(unittest.TestCase):
                     self.assertIn(f"ln -sf /usr/local/lib/hermes_devbox.py /usr/local/bin/{alias}", text)
                 self.assertIn("/opt/hermes/.venv/bin/python -m py_compile /usr/local/lib/hermes_devbox.py", text)
                 # Retain development tooling, pinned runtime and bridge setup.
+                self.assertRegex(
+                    text,
+                    r"(?m)^FROM nousresearch/hermes-agent:v\d+\.\d+\.\d+-desktop@sha256:[a-f0-9]{64}$",
+                )
                 for retained in (
-                    "nousresearch/hermes-agent:main-desktop@sha256:",
                     "groupmod -g 1000 hermes", "usermod -u 1000 -g 1000",
                     "powershell", "ARG OH_MY_POSH_VERSION=", "ARG TERMINAL_ICONS_VERSION=",
                     "ARG GITHUB_CLI_VERSION=", "ARG CODEX_VERSION=", "ARG CLAUDE_VERSION=",

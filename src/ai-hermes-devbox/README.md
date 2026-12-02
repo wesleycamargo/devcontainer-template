@@ -36,7 +36,7 @@ the image as runtime helpers. References to them below are maintainer-only.
   Code reads (`~/.claude/CLAUDE.md`), so both CLIs start from one shared set
   of global guidelines instead of two copies that drift.
 - **Hermes Agent** — `hermes`, `hermes-agent` and `hermes-acp` on `PATH`, with the official
-  `main-desktop` image's prebuilt Webapp, Chromium and computer-use stack.
+  desktop release image's prebuilt Webapp, Chromium and computer-use stack.
   Config and state live in `~/.hermes/` (`.env`, `config.yaml`, sessions, logs,
   skills). Python and Node.js come prepared in the upstream image.
 
@@ -193,9 +193,8 @@ Environment bootstrap runs before Codex seeding and Webapp fallbacks. Unrequeste
 
 ## Webapp in VS Code
 
-The image reuses `nousresearch/hermes-agent:main-desktop`, pinned to the
-multi-arch digest `sha256:4566f80ee2f594cbd514719a6ba729426f9344eb545f3de4361d2af1a236c5be`
-(commit `84a0301415edd6d1385207ec96e4d7f2b6c1fcd9`, built 2026-11-05).
+The image reuses `nousresearch/hermes-agent:v0.23.6-desktop`, pinned to the
+multi-arch digest `sha256:458f6f0e3f78fb304d26045f8aada75044ccb7475c0245444bfae59b2a1102f9`.
 Hermes and Webapp are already built upstream; our build adds development tools
 including GitHub CLI (`gh`). CI caches these layers across validation and publication.
 The first pull still downloads the official image (about 1.3 GB compressed).
@@ -294,7 +293,7 @@ See [Hermes Webapp documentation](https://hermes-agent.nousresearch.com/docs/use
 `ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox-image` — the
 prebuilt image. Its `Dockerfile` (which
 `.github/workflows/publish-ai-hermes-devbox.yml` builds and pushes) is
-`FROM nousresearch/hermes-agent:main-desktop@sha256:...` plus PowerShell,
+`FROM nousresearch/hermes-agent:v0.23.6-desktop@sha256:...` plus PowerShell,
 Oh My Posh, Terminal-Icons, Claude Code, Codex and GitHub CLI. Hermes,
 Python, Node, Chromium and Webapp are reused from upstream. `docker-compose.yml`
 pulls our published image rather than building the recipe locally.

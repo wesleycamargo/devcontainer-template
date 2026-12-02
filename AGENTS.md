@@ -12,7 +12,7 @@ templates and images.
   build recipe (`Dockerfile`) lives only here; nothing else consumes this
   directory directly.
 - `src/ai-hermes-devbox/` — a second published template based on the official
-  `nousresearch/hermes-agent:main-desktop` image, pinned by multi-arch digest.
+  `nousresearch/hermes-agent` desktop release image, pinned by multi-arch digest.
   Hermes, Webapp, browser and computer-use are prebuilt; this Dockerfile adds
   development tools (including image-baked `gh`) and a development-shell
   lifecycle, not an SSH server. Keep user `hermes` at
