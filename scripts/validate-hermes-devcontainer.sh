@@ -164,7 +164,10 @@ config["dockerComposeFile"] = ["docker-compose.yml", "docker-compose.test.yml"]
 path.write_text(json.dumps(config, indent=2) + "\n")
 # JSON is valid YAML and safely encodes the supplied image identifier.
 Path(sys.argv[2]).write_text(json.dumps({
-    "services": {"devcontainer": {"image": sys.argv[3]}},
+    "services": {"devcontainer": {
+        "image": sys.argv[3],
+        "tmpfs": ["/workspaces/hermes-smoke-decoy"],
+    }},
 }, indent=2) + "\n")
 PY
 
@@ -242,6 +245,9 @@ else:
 '
 
 exec_in bash -euc '
+  test -d /workspaces/hermes-smoke-decoy
+  test "$HERMES_DEVBOX_WORKSPACE" = "/workspaces/$1"
+  test "$(hermes config get terminal.cwd)" = "/workspaces/$1"
   mapfile -t gateway_pids < <(pgrep -f "[h]ermes gateway([[:space:]]|$)|[h]ermes_cli[.]main.* gateway([[:space:]]|$)")
   test "${#gateway_pids[@]}" -eq 1
   test "$(readlink "/proc/${gateway_pids[0]}/cwd")" = "/workspaces/$1"

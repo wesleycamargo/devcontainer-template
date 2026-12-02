@@ -180,7 +180,7 @@ Closing the attached VS Code window stops the Compose project via
 
 ## Optional Hermes defaults
 
-Copy `.devcontainer/.env.example` to `.devcontainer/.env` before opening or recreating the container. Uncomment `HERMES_MODEL_PROVIDER` and `HERMES_DEFAULT_MODEL`, replacing the model ID with one supported by that provider. Uncomment other entries only when needed: `HERMES_MODEL_BASE_URL`, `HERMES_TERMINAL_CWD`, `HERMES_TERMINAL_BACKEND`, `HERMES_TERMINAL_TIMEOUT`, `HERMES_WEBAPP_ENABLED`, `HERMES_WEBAPP_HOST`, and `HERMES_WEBAPP_PORT`.
+Copy `.devcontainer/.env.example` to `.devcontainer/.env` before opening or recreating the container. Uncomment `HERMES_MODEL_PROVIDER` and `HERMES_DEFAULT_MODEL`, replacing the model ID with one supported by that provider. Uncomment other entries only when needed: `HERMES_MODEL_BASE_URL`, `HERMES_TERMINAL_BACKEND`, `HERMES_TERMINAL_TIMEOUT`, `HERMES_WEBAPP_ENABLED`, `HERMES_WEBAPP_HOST`, and `HERMES_WEBAPP_PORT`. `HERMES_TERMINAL_CWD` applies only outside the Dev Container.
 
 These are initial defaults, not forced overrides. Saved Hermes settings always win, including false or empty values; blank environment inputs do nothing. Later edits to this file do not replace saved choices. Use `hermes model` or `hermes config set model.default YOUR_MODEL_ID` to change an existing model, and recreate after active work finishes while retaining named volumes.
 
@@ -421,11 +421,13 @@ credentials intact. Git settings remain local to the container.
 
 ### Workspace location
 
-The Dev Container mounts the applied repository directly at
-`/workspaces/<your-repository-directory-name>`. VS Code, the Hermes gateway,
-and the first-start Hermes `terminal.cwd` default use that same directory; no
-template edits are required. A saved `terminal.cwd` or an explicit
-`HERMES_TERMINAL_CWD` value remains unchanged.
+The Dev Container opens the project at `/workspaces/${localWorkspaceFolderBasename}`.
+Hermes starts in the same directory, even when its CLI is launched from elsewhere
+in the container. Gateway startup also sets `terminal.cwd` to that directory,
+correcting stale values in existing Hermes volumes. `HERMES_TERMINAL_CWD` is only
+used as a bootstrap default outside the Dev Container. After updating the
+Dev Container files and pulling the matching image, rebuild/reopen the container
+and start a new Hermes chat to check the initial working directory.
 
 ## Troubleshooting
 

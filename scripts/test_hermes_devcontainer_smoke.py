@@ -445,12 +445,28 @@ codex() { record_tool codex "$@"; }
         (runtime / "smoke-marker.txt").unlink()
         self.assertNotEqual(run().returncode, 0)
 
+    def test_smoke_checks_declared_workspace_with_a_decoy_mount(self):
+        result, calls = self.run_smoke()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        up = next(call for call in calls if "snapshot" in call)
+        self.assertEqual(up["snapshot"]["override"]["services"]["devcontainer"].get("tmpfs"),
+                         ["/workspaces/hermes-smoke-decoy"])
+        payload = self.payloads(calls)[2]
+        code = payload[payload.index("bash") + 2]
+        self.assertIn('test "$HERMES_DEVBOX_WORKSPACE" = "/workspaces/$1"', code)
+        self.assertIn('test "$(hermes config get terminal.cwd)" = "/workspaces/$1"', code)
+
     def test_gateway_payload_requires_the_exact_workspace_cwd(self):
         result, calls = self.run_smoke()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         args = self.payloads(calls)[2]
         code = args[args.index("bash") + 2]
-        prelude = r'''pgrep() {
+        prelude = r'''test() {
+  if [[ "$1" = "-d" && "$2" = "/workspaces/hermes-smoke-decoy" ]]; then return 0; fi
+  builtin test "$@"
+}
+hermes() { printf '%s\n' "/workspaces/$WORKSPACE_NAME"; }
+pgrep() {
   case "${SIMULATED_GATEWAY:-one}" in
     one) printf '%s\n' 4242 ;;
     none) return 1 ;;
@@ -469,7 +485,8 @@ readlink() { printf '%s\n' "${SIMULATED_CWD:-/workspaces/$WORKSPACE_NAME}"; }
                 checked = subprocess.run(
                     ["bash", "-euc", prelude + code, "gateway-cwd", project],
                     env={**self.env, "SIMULATED_GATEWAY": gateway, "SIMULATED_CWD": cwd,
-                         "WORKSPACE_NAME": project},
+                         "WORKSPACE_NAME": project,
+                         "HERMES_DEVBOX_WORKSPACE": f"/workspaces/{project}"},
                     text=True, capture_output=True, timeout=10,
                 )
                 self.assertEqual(bool(checked.returncode), bool(expected), checked.stdout + checked.stderr)
@@ -629,7 +646,9 @@ pgrep() {
         self.assertEqual(snapshot["lock"], self.lock)
         expected = {**self.manifest, "dockerComposeFile": ["docker-compose.yml", "docker-compose.test.yml"]}
         self.assertEqual(snapshot["config"], expected)
-        self.assertEqual(snapshot["override"], {"services": {"devcontainer": {"image": 'fixture:image-with-"quote'}}})
+        self.assertEqual(snapshot["override"], {"services": {"devcontainer": {
+            "image": 'fixture:image-with-"quote', "tmpfs": ["/workspaces/hermes-smoke-decoy"],
+        }}})
         self.assertTrue(snapshot["marker"].strip())
         self.assertIn("--frozen-lockfile", args)
         self.assertEqual(args[args.index("--update-remote-user-uid-default") + 1], "never")
