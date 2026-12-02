@@ -122,14 +122,13 @@ def atomic_config_write(path, config):
 class DashboardStartupTests(unittest.TestCase):
     def run_starter(self, dashboard=None, *, running_gateway=False,
                     running_dashboard=False, master=None, config=None,
-                    workspace_names=("project",), expected_code=0, extra_env=None):
+                    workspace_names=("project",), expected_code=0, extra_env=None,
+                    declared_workspace=None, config_with_current_workspace=False):
         with tempfile.TemporaryDirectory(prefix="hermes-startup-") as directory:
             home = Path(directory)
             data = home / ".hermes"
             data.mkdir()
             path = data / "config.json"
-            if config is not None:
-                path.write_text(config if isinstance(config, str) else json.dumps(config))
             marker = data / ".codex-default-seeded"
             marker.write_text("fixture marker\n")
             package = home / "hermes_cli"
@@ -140,6 +139,11 @@ class DashboardStartupTests(unittest.TestCase):
             workspaces.mkdir()
             for name in workspace_names:
                 (workspaces / name).mkdir()
+            if config_with_current_workspace:
+                config = {**config, "terminal": {**config["terminal"],
+                          "cwd": str(workspaces / declared_workspace)}}
+            if config is not None:
+                path.write_text(config if isinstance(config, str) else json.dumps(config))
             # Preflight runs without Hermes installed. Supply only our command
             # discovery fixture; launch_service below intercepts actual startup.
             commands = home / "bin"
@@ -150,6 +154,8 @@ class DashboardStartupTests(unittest.TestCase):
             env = {"PATH": str(commands),
                    "HOME": directory, "PYTHONPATH": directory}
             env.update(extra_env or {})
+            if declared_workspace is not None:
+                env["HERMES_DEVBOX_WORKSPACE"] = str(workspaces / declared_workspace)
             if dashboard is not None:
                 env["HERMES_AUTOSTART_DASHBOARD"] = dashboard
             if master is not None:
@@ -232,6 +238,39 @@ class DashboardStartupTests(unittest.TestCase):
             "webapp": {"enabled": True, "host": "127.0.0.1", "port": 9120},
         })
         self.assertEqual(result.workdirs, [str(result.workspace_root / "example")])
+
+    def test_declared_workspace_replaces_stale_cwd_and_ignores_legacy_override(self):
+        for stale in (".", "/workspaces/old", None):
+            with self.subTest(stale=stale):
+                result = self.run_starter(
+                    dashboard="1", workspace_names=("decoy", "project with spaces"),
+                    declared_workspace="project with spaces",
+                    config={"terminal": {"cwd": stale, "timeout": 77},
+                            "webapp": {"enabled": True, "host": "127.0.0.1", "port": 9120},
+                            "custom": {"keep": True}},
+                    extra_env={"HERMES_TERMINAL_CWD": "/legacy/override"},
+                )
+                expected = str(result.workspace_root / "project with spaces")
+                config = json.loads(result.raw_config)
+                self.assertEqual(config["terminal"], {"cwd": expected, "timeout": 77})
+                self.assertEqual(config["custom"], {"keep": True})
+                self.assertEqual(result.workdirs, [expected, expected])
+                self.assertEqual(result.writes, ["write"])
+
+    def test_declared_workspace_does_not_validate_a_legacy_relative_override(self):
+        result = self.run_starter(declared_workspace="project",
+                                  extra_env={"HERMES_TERMINAL_CWD": "relative/legacy"})
+        self.assertEqual(json.loads(result.raw_config)["terminal"]["cwd"],
+                         str(result.workspace_root / "project"))
+
+    def test_declared_workspace_leaves_matching_config_unwritten(self):
+        result = self.run_starter(
+            declared_workspace="project", config_with_current_workspace=True,
+            config={"terminal": {"timeout": 77},
+                    "webapp": {"enabled": True, "host": "127.0.0.1", "port": 9120}},
+        )
+        self.assertEqual(result.writes, [])
+        self.assertEqual(result.workdirs, [str(result.workspace_root / "project")])
 
     def test_nonmapping_terminal_config_blocks_defaults_and_service_start(self):
         raw = json.dumps({"terminal": False})

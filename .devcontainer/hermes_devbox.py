@@ -93,6 +93,9 @@ mapping = {
     "HERMES_WEBAPP_HOST": ("webapp", "host"),
     "HERMES_WEBAPP_PORT": ("webapp", "port"),
 }
+if os.environ.get("HERMES_DEVBOX_WORKSPACE"):
+    # The Dev Container owns cwd; the legacy bootstrap input is standalone-only.
+    del mapping["HERMES_TERMINAL_CWD"]
 path = get_config_path()
 config = require_readable_config_before_write(path) if any(
     os.environ.get(name, "").strip() for name in mapping) else {}
@@ -163,10 +166,12 @@ config = require_readable_config_before_write(path)
 terminal = config.get("terminal", {})
 if not isinstance(terminal, dict):
     raise ValueError("terminal must be a mapping")
-if "cwd" not in terminal:
-    config["terminal"] = {**terminal, "cwd": sys.argv[1]}
+cwd = sys.argv[1]
+managed = sys.argv[2] == "1"
+if "cwd" not in terminal or (managed and terminal["cwd"] != cwd):
+    config["terminal"] = {**terminal, "cwd": cwd}
     atomic_config_write(path, config)
-    print("hermes-start-services: filled missing Dev Container workspace default")
+    print("hermes-start-services: synchronized terminal.cwd with workspace")
 """
 
 WEBAPP_DEFAULTS = """from hermes_cli.config import (
@@ -452,8 +457,8 @@ def ensure_config_shapes():
         raise RuntimeError("could not validate Hermes configuration")
 
 
-def ensure_workspace_default(cwd):
-    result = run_integration(WORKSPACE_DEFAULT, cwd)
+def ensure_workspace_default(cwd, *, managed=False):
+    result = run_integration(WORKSPACE_DEFAULT, cwd, int(managed))
     if result.returncode:
         raise RuntimeError("could not configure terminal workspace")
     if result.stdout:
@@ -492,10 +497,11 @@ def launch_service(args, *, cwd, log):
 def start_services():
     if shutil.which("hermes") is None:
         return 0
+    workspace = devcontainer_workspace()
     home = Path(os.environ.get("HOME") or HOME)
     logs = home / ".hermes/logs"
     logs.mkdir(parents=True, exist_ok=True)
-    cwd = select_workspace()
+    cwd = workspace if workspace is not None else select_workspace()
     try:
         ensure_config_shapes()
     except (RuntimeError, OSError, subprocess.TimeoutExpired):
@@ -513,7 +519,7 @@ def start_services():
         print("hermes-start-services: could not configure Webapp; check config.yaml and Hermes dependencies")
         return 1
     try:
-        ensure_workspace_default(cwd)
+        ensure_workspace_default(cwd, managed=workspace is not None)
     except (RuntimeError, OSError, subprocess.TimeoutExpired):
         print("hermes-start-services: could not configure terminal workspace; check config.yaml")
         return 1
