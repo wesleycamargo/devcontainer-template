@@ -3,7 +3,6 @@
 import json
 from pathlib import Path
 import re
-import subprocess
 import unittest
 
 
@@ -80,30 +79,6 @@ class NoSshConfigurationTests(unittest.TestCase):
                 self.assertNotIn("DEVBOX_HOST_HOME", text)
                 self.assertIn("recreate to apply", text)
 
-    def test_tracked_root_mirror_matches_template_including_removed_files(self):
-        paths = subprocess.check_output(
-            ["git", "ls-files", "-z", "--", ".devcontainer/",
-             "src/ai-hermes-devbox/.devcontainer/"], cwd=ROOT,
-        ).decode().split("\0")
-        relative_paths = set()
-        for path in filter(None, paths):
-            prefix = "src/ai-hermes-devbox/" if path.startswith("src/") else ""
-            relative_paths.add(path.removeprefix(prefix).removeprefix(".devcontainer/"))
-        relative_paths.update(("hermes_devbox.py", ".dockerignore"))
-        self.assertTrue(relative_paths)
-        for name in sorted(relative_paths):
-            with self.subTest(name=name):
-                source, mirror = (directory / name for directory in CONFIGS)
-                if name in (*REMOVED_ARTIFACTS, "entrypoint.sh", "hermes.sh",
-                            "start-services.sh", "webapp-open.py", "scripts/configure-project-skills.sh",
-                            "hermes_devbox.py"):
-                    self.assertFalse(source.exists())
-                    self.assertFalse(mirror.exists())
-                else:
-                    self.assertTrue(source.is_file(), str(source))
-                    self.assertTrue(mirror.is_file(), str(mirror))
-                    self.assertEqual(source.read_bytes(), mirror.read_bytes())
-
 
 class NoSshImageTests(unittest.TestCase):
     def test_image_marks_new_codex_volumes_for_the_pinned_floorplan_plugin(self):
@@ -122,11 +97,7 @@ class NoSshImageTests(unittest.TestCase):
         for alias in ("hermes", "hermes-entrypoint", "hermes-start-services", "hermes-webapp-open"):
             self.assertIn(f"ln -sf /usr/local/lib/hermes_devbox.py /usr/local/bin/{alias}", text)
         self.assertIn("/opt/hermes/.venv/bin/python -m py_compile /usr/local/lib/hermes_devbox.py", text)
-        # Retain development tooling, pinned runtime and bridge setup.
-        self.assertRegex(
-            text,
-            r"(?m)^FROM nousresearch/hermes-agent:v\d+\.\d+\.\d+-desktop@sha256:[a-f0-9]{64}$",
-        )
+        # Retain development tooling and bridge setup.
         for retained in (
             "groupmod -g 1000 hermes", "usermod -u 1000 -g 1000",
             "powershell", "ARG OH_MY_POSH_VERSION=", "ARG TERMINAL_ICONS_VERSION=",

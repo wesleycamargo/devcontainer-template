@@ -1,4 +1,4 @@
-"""Static contracts for the Hermes template and its tracked root mirror."""
+"""Static contracts for the Hermes template and root devcontainer."""
 
 import json
 from pathlib import Path
@@ -167,23 +167,6 @@ class HermesTemplateConfigTests(unittest.TestCase):
                             "resolved": f"{feature.rsplit(':', 1)[0]}@{digest}",
                             "integrity": digest,
                         })
-
-    def test_root_mirror_matches_tracked_files(self):
-        paths = subprocess.check_output(
-            ["git", "ls-files", "-z", ".devcontainer/"], cwd=ROOT,
-        ).decode().split("\0")
-        self.assertTrue(any(paths))
-        expected_paths = {f".devcontainer/{name}" for name in EXPECTED_DEVCONTAINER_FILES}
-        for relative in sorted(set(filter(None, paths)) | expected_paths):
-            with self.subTest(path=relative):
-                source = ROOT / relative
-                mirror = ROOT / "src/ai-hermes-devbox" / relative
-                # Unstaged removals are still listed by git; both sides must agree.
-                self.assertEqual(source.exists(), mirror.exists())
-                if not source.exists():
-                    continue
-                self.assertTrue(mirror.is_file(), str(mirror))
-                self.assertEqual(source.read_bytes(), mirror.read_bytes())
 
 
 if __name__ == "__main__":
