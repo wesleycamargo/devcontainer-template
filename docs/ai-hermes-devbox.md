@@ -1,7 +1,9 @@
 # AI Hermes Devbox
 
-`ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox`
-
+Devcontainer url:
+```powershell
+ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox
+```
 The official [Hermes Agent](https://hermes-agent.nousresearch.com/) image with
 prebuilt Webapp, browser and computer-use, plus the development tools familiar
 from [AI Devbox](ai-devbox.md). Use the Webapp from the project's VS Code window;
@@ -12,10 +14,15 @@ Silicon with `no match for platform in manifest`; native ARM64 use requires a
 successful multi-platform publication. Runtime CI currently runs on AMD64;
 the manifest check does not replace testing the Dev Container on an ARM64 host.
 
-## Command line
+## Command line setup
+
+### Pre-requisites:
+
+* Docker
+* Devcontainer CLI:
+    https://code.visualstudio.com/docs/devcontainers/devcontainer-cli#_installation
 
 ```powershell
-# Apply the public template (no registry login required)
 devcontainer templates apply -w . -t ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox
 ```
 

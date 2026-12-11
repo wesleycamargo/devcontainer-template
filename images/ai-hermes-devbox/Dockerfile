@@ -3,8 +3,8 @@
 # Multi-arch digest for the stable Hermes Agent v0.23.6 Desktop release.
 # The publishing workflow builds this image for linux/amd64 and linux/arm64.
 # Only development tools and our data/bootstrap lifecycle are layered on top.
-FROM nousresearch/hermes-agent:v0.23.6-desktop@sha256:458f6f0e3f78fb304d26045f8aada75044ccb7475c0245444bfae59b2a1102f9
-
+# FROM nousresearch/hermes-agent:v0.23.6-desktop@sha256:458f6f0e3f78fb304d26045f8aada75044ccb7475c0245444bfae59b2a1102f9
+FROM nousresearch/hermes-agent:stable-desktop@sha256:8eba84dbfca574f5d9c646c65722192a0877c377df0fc2f8354353cdf9af4fac
 USER root
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 ENV HOME=/home/hermes \
