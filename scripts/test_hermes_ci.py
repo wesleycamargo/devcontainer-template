@@ -163,7 +163,6 @@ class HermesWorkflowTests(unittest.TestCase):
         self.assertIn("needs.preflight.outputs.publish == 'true'", text)
         self.assertIn("github.event_name != 'pull_request'", text)
         self.assertIn("fetch-depth: 0", text)
-        self.assertIn("npm install --global @devcontainers/cli@0.90.0", text)
 
     def test_runtime_features_can_extend_the_daemon_local_validation_image(self):
         text = WORKFLOW.read_text()

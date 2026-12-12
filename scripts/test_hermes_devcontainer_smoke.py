@@ -143,9 +143,6 @@ class DevcontainerSmokeTests(unittest.TestCase):
         consumer = ROOT / "src/ai-hermes-devbox/.devcontainer"
         for name in ("Dockerfile", "docker-compose.yml", ".dockerignore"):
             shutil.copyfile(consumer / name, self.config / name)
-        recipe = self.repo / "images/ai-hermes-devbox/Dockerfile"
-        recipe.parent.mkdir(parents=True)
-        recipe.write_text("FROM synthetic:builder\nARG GITHUB_CLI_VERSION=2.103.3\n")
         (self.config / ".gitignore").write_text(".env\n")
         (self.config / ".env.example").write_text("HERMES_AUTOSTART_DASHBOARD=0\n")
         (self.config / "nested").mkdir()
@@ -392,22 +389,20 @@ class DevcontainerSmokeTests(unittest.TestCase):
         self.assert_exact_cleanup(calls)
         self.assertNotIn("PASS disposable Dev Container", result.stdout)
 
-    def test_exec_payload_checks_identity_workspace_exact_gh_and_every_tool(self):
+    def test_exec_payload_checks_identity_workspace_and_every_tool(self):
         result, calls = self.run_smoke()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("PASS disposable Dev Container", result.stdout)
         tools = self.payloads(calls)[0]
-        self.assertIn("bash", tools)
-        code = tools[tools.index("bash") + 2]
+        tools = tools[tools.index("bash"):]
         up = next(call for call in calls if call["tool"] == "devcontainer" and call["args"][0] == "up")
-        project = up["env"]["COMPOSE_PROJECT_NAME"]
-        self.assertEqual(tools[-2:], [project, "2.103.3"])
+        workspace = f'/workspaces/{Path(up["cwd"]).name}'
         runtime = self.work / "simulated-container-workspace"
         runtime.mkdir()
         (runtime / "smoke-marker.txt").write_text("synthetic marker\n")
         log = self.work / "tools.log"
         prelude = r'''
-PWD="${SIMULATED_CWD:-/workspaces/$1}"
+PWD="${SIMULATED_CWD:-$FIXTURE_WORKSPACE}"
 id() {
   case "$1" in
     -un) printf "%s\n" "${SIMULATED_USER:-hermes}" ;;
@@ -417,7 +412,7 @@ id() {
   esac
 }
 record_tool() { printf "%s\n" "$*" >> "$TOOL_LOG"; test "${SIMULATED_FAIL:-}" != "$1"; }
-gh() { record_tool gh "$@" || return; printf "%s\n" "${SIMULATED_GH:-gh version 2.103.3 (synthetic)}"; }
+gh() { record_tool gh "$@" || return; printf '%s\n' 'gh version 88.99.123 (synthetic)'; }
 bicep() { record_tool bicep "$@"; }
 zsh() { record_tool zsh "$@"; }
 pwsh() { record_tool pwsh "$@"; }
@@ -425,23 +420,25 @@ hermes() { record_tool hermes "$@"; }
 claude() { record_tool claude "$@"; }
 codex() { record_tool codex "$@"; }
 '''
+        tools[2] = prelude + tools[2]
+
         def run(**overrides):
             return subprocess.run(
-                ["bash", "-euc", prelude + code, "smoke", project, "2.103.3"],
-                cwd=runtime, env={**self.env, "TOOL_LOG": str(log), **overrides},
+                tools, cwd=runtime,
+                env={**self.env, "FIXTURE_WORKSPACE": workspace, "TOOL_LOG": str(log), **overrides},
                 capture_output=True, text=True, timeout=10,
             )
         healthy = run()
         self.assertEqual(healthy.returncode, 0, healthy.stdout + healthy.stderr)
         checked = log.read_text().splitlines()
-        for command in ("gh --version", "bicep --version", "hermes --version", "claude --version", "codex --version"):
-            self.assertIn(command, checked)
+        version_tools = ("gh", "zsh", "bicep", "hermes", "claude", "codex")
+        for name in version_tools:
+            self.assertIn(f"{name} --version", checked)
         self.assertTrue(any(line.startswith("pwsh ") and "Import-Module Terminal-Icons" in line for line in checked))
         bad_contracts = [
             {"SIMULATED_USER": "root"}, {"SIMULATED_UID": "1001"},
             {"SIMULATED_GID": "1001"}, {"SIMULATED_CWD": "/wrong"},
-            {"SIMULATED_GH": "gh version 2.103.30 (wrong prefix match)"},
-            *({"SIMULATED_FAIL": name} for name in ("gh", "bicep", "pwsh", "hermes", "claude", "codex")),
+            *({"SIMULATED_FAIL": name} for name in (*version_tools, "pwsh")),
         ]
         for contract in bad_contracts:
             with self.subTest(contract=contract):

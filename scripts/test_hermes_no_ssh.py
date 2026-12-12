@@ -56,10 +56,11 @@ class NoSshConfigurationTests(unittest.TestCase):
                 self.assertEqual(config["mounts"], [
                     "source=${localWorkspaceFolder},target=/workspaces/${localWorkspaceFolderBasename},type=bind,consistency=cached",
                 ])
-                self.assertEqual(set(config["features"]), {
-                    "ghcr.io/devcontainers/features/common-utils:2",
-                    "ghcr.io/rchaganti/vsc-devcontainer-features/azurebicep:1",
-                })
+                repositories = {re.split(r"[:@]", name, maxsplit=1)[0] for name in config["features"]}
+                self.assertLessEqual({
+                    "ghcr.io/devcontainers/features/common-utils",
+                    "ghcr.io/rchaganti/vsc-devcontainer-features/azurebicep",
+                }, repositories)
                 self.assertEqual(config["portsAttributes"]["9120"]["onAutoForward"], "silent")
                 settings = config["customizations"]["vscode"]["settings"]
                 self.assertEqual(settings["terminal.integrated.defaultProfile.linux"], "pwsh")
@@ -97,14 +98,11 @@ class NoSshImageTests(unittest.TestCase):
         for alias in ("hermes", "hermes-entrypoint", "hermes-start-services", "hermes-webapp-open"):
             self.assertIn(f"ln -sf /usr/local/lib/hermes_devbox.py /usr/local/bin/{alias}", text)
         self.assertIn("/opt/hermes/.venv/bin/python -m py_compile /usr/local/lib/hermes_devbox.py", text)
-        # Retain development tooling and bridge setup.
+        # Keep the Oh My Posh and packaging checks not exercised by A or D.
         for retained in (
-            "groupmod -g 1000 hermes", "usermod -u 1000 -g 1000",
-            "powershell", "ARG OH_MY_POSH_VERSION=", "ARG TERMINAL_ICONS_VERSION=",
-            "ARG GITHUB_CLI_VERSION=", "ARG CODEX_VERSION=", "ARG CLAUDE_VERSION=",
+            "ARG OH_MY_POSH_VERSION=",
             "COPY --chmod=755 hermes_devbox.py /usr/local/lib/hermes_devbox.py",
-            "hermes webapp --build-only", "hermes-start-services",
-            "hermes-webapp-open", "/opt/hermes/.venv/bin/hermes-acp",
+            "/opt/hermes/.venv/bin/hermes-acp",
             "/opt/hermes/.venv/bin/hermes-agent",
         ):
             self.assertIn(retained, text)

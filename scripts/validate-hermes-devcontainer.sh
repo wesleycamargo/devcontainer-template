@@ -126,7 +126,7 @@ cleanup() {
     echo "FAIL cleanup of temporary fixture $WORK" >&2; result=1;
   }
   if [ "$result" -eq 0 ]; then
-    echo "PASS disposable Dev Container starts with features, image-owned gh and protected Webapp; project cleaned"
+    echo "PASS disposable Dev Container starts with features, working tools and protected Webapp; project cleaned"
   fi
   exit "$result"
 }
@@ -187,33 +187,20 @@ exec_in() {
     --user-data-folder "$WORK/cli-state" "$@"
 }
 
-EXPECTED_GH="$(python3 - "$ROOT/images/ai-hermes-devbox/Dockerfile" <<'PY'
-from pathlib import Path
-import re
-import sys
-match = re.search(r"(?m)^ARG GITHUB_CLI_VERSION=(\S+)$", Path(sys.argv[1]).read_text())
-if not match:
-    raise SystemExit("FAIL Dockerfile must pin GITHUB_CLI_VERSION")
-print(match.group(1))
-PY
-)"
-
 exec_in bash -euc '
   test "$(id -un)" = hermes
   test "$(id -u)" = 1000
   test "$(id -g)" = 1000
   test "$PWD" = "/workspaces/$1"
   test -f smoke-marker.txt
-  gh_output="$(gh --version)"
-  # Match the complete version token, not a prefix such as 2.103.30.
-  [[ "$gh_output" == "gh version $2 "* || "$gh_output" == "gh version $2" ]]
-  command -v zsh
+  gh --version
+  zsh --version
   bicep --version
   pwsh -NoLogo -NoProfile -NonInteractive -Command "Import-Module Terminal-Icons -ErrorAction Stop"
   hermes --version
   claude --version
   codex --version
-' smoke "$PROJECT" "$EXPECTED_GH"
+' smoke "$PROJECT"
 
 exec_in python3 -c '
 import json

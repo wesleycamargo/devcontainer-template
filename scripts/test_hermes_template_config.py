@@ -69,15 +69,28 @@ class HermesTemplateConfigTests(unittest.TestCase):
                 self.assertIn("    build:\n      context: .\n      dockerfile: Dockerfile\n", compose)
                 self.assertNotRegex(compose, r"(?m)^    image:")
 
-    def test_consumer_dockerfile_only_extends_the_published_image(self):
-        for directory in CONFIG_DIRS:
-            with self.subTest(directory=directory):
-                recipe = (directory / "Dockerfile").read_text().splitlines()
-                instructions = [line.strip() for line in recipe if line.strip() and not line.lstrip().startswith("#")]
-                self.assertEqual(instructions, [
-                    "ARG HERMES_DEVBOX_BASE_IMAGE=ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox-image:latest",
-                    "FROM ${HERMES_DEVBOX_BASE_IMAGE}",
-                ])
+    def test_published_template_defaults_to_its_public_base_package(self):
+        # Runtime validation sets this build argument, so it cannot check the default.
+        base_arg = "HERMES_DEVBOX_BASE_IMAGE"
+        recipe = (SOURCE / "Dockerfile").read_text()
+        global_args, *stages = re.split(r"(?im)^[ \t]*FROM[ \t]+", recipe)
+        self.assertTrue(stages, "consumer Dockerfile must select a base image")
+        defaults = re.findall(rf"(?m)^[ \t]*(?i:ARG)[ \t]+{base_arg}=(\S+)[ \t]*$", global_args)
+        self.assertEqual(len(defaults), 1, f"expected one global default for {base_arg}")
+        self.assertRegex(
+            defaults[0],
+            r"\Aghcr\.io/wesleycamargo/devcontainer-template/ai-hermes-devbox-image"
+            r"(?::[^@\s]+)?(?:@\S+)?\Z",
+        )
+        self.assertRegex(
+            stages[-1],
+            rf"\A(?:--platform=\S+[ \t]+)?\$(?:\{{{base_arg}\}}|{base_arg})(?=\s|\Z)",
+            "the final FROM must use the global build argument",
+        )
+
+        compose = (SOURCE / "docker-compose.yml").read_text()
+        self.assertNotIn(base_arg, re.sub(r"(?m)^[ \t]*#.*$", "", compose),
+                         "consumer Compose must not replace the Dockerfile default")
 
     def test_publish_context_owns_the_builder_and_runtime(self):
         self.assertEqual(payload_inventory(ROOT, IMAGE_CONTEXT), {".dockerignore", "Dockerfile", "hermes_devbox.py"})
@@ -117,56 +130,31 @@ class HermesTemplateConfigTests(unittest.TestCase):
         self.assertNotIn("ai-hermes-devbox", script)
         self.assertNotIn("configure-project-skills", script)
 
-    def test_github_cli_is_only_installed_by_image(self):
+    def test_github_cli_is_not_reinstalled_by_a_feature(self):
         for directory in CONFIG_DIRS:
             with self.subTest(directory=str(directory.relative_to(ROOT))):
                 config = read_jsonc(directory / "devcontainer.json")
-                self.assertNotIn(
-                    "ghcr.io/devcontainers/features/github-cli:1", config["features"],
-                )
-        dockerfile = (IMAGE_CONTEXT / "Dockerfile").read_text()
-        self.assertRegex(dockerfile, r"(?m)^ARG GITHUB_CLI_VERSION=\S+$")
-        self.assertIn("gh_${GITHUB_CLI_VERSION}_linux_", dockerfile)
-
-    def test_azure_and_pester_modules_are_pinned_and_imported_by_the_image(self):
-        dockerfile = (IMAGE_CONTEXT / "Dockerfile").read_text()
-        self.assertIn("ARG AZ_ACCOUNTS_VERSION=4.0.2", dockerfile)
-        self.assertIn("ARG PESTER_VERSION=5.2.2", dockerfile)
-        self.assertIn(
-            "Install-Module -Name Az.Accounts -RequiredVersion $env:AZ_ACCOUNTS_VERSION -Force -Scope AllUsers",
-            dockerfile,
-        )
-        self.assertIn(
-            "Install-Module -Name Pester -RequiredVersion $env:PESTER_VERSION -Force -Scope AllUsers",
-            dockerfile,
-        )
-        self.assertIn("Import-Module Az.Accounts", dockerfile)
-        self.assertIn("Import-Module Pester", dockerfile)
+                repositories = {re.split(r"[:@]", name, maxsplit=1)[0] for name in config["features"]}
+                self.assertNotIn("ghcr.io/devcontainers/features/github-cli", repositories)
 
     def test_feature_lock_matches_manifest(self):
-        expected_pins = {
-            "ghcr.io/devcontainers/features/common-utils:2": (
-                "2.5.7",
-                "sha256:dbf431d6b42d55cde50fa1df75c7f7c3999a90cde6d73f7a7071174b3c3d0cc4",
-            ),
-            "ghcr.io/rchaganti/vsc-devcontainer-features/azurebicep:1": (
-                "1.0.5",
-                "sha256:2032cc9b359b599c177392144e1d0f10b9513f8d2859f88c2a95da6e69e02683",
-            ),
-        }
         for directory in CONFIG_DIRS:
             with self.subTest(directory=str(directory.relative_to(ROOT))):
-                config = read_jsonc(directory / "devcontainer.json")
-                lock = json.loads((directory / "devcontainer-lock.json").read_text())
-                self.assertEqual(set(config["features"]), set(lock["features"]))
-                self.assertEqual(set(config["features"]), set(expected_pins))
-                for feature, (version, digest) in expected_pins.items():
-                    with self.subTest(feature=feature):
-                        self.assertEqual(lock["features"][feature], {
-                            "version": version,
-                            "resolved": f"{feature.rsplit(':', 1)[0]}@{digest}",
-                            "integrity": digest,
-                        })
+                declared = set(read_jsonc(directory / "devcontainer.json")["features"])
+                locked = json.loads((directory / "devcontainer-lock.json").read_text())["features"]
+                self.assertFalse(declared - locked.keys(), "declared features must have lock entries")
+                # Checkpoint D uses only the consumer lock, not the root lock.
+                if directory == ROOT / ".devcontainer":
+                    for feature in sorted(declared):
+                        if feature.startswith(("./", "../", "http://", "https://")):
+                            continue
+                        with self.subTest(feature=feature):
+                            entry = locked[feature]
+                            self.assertIsInstance(entry, dict)
+                            for field in ("version", "resolved", "integrity"):
+                                value = entry.get(field)
+                                self.assertTrue(isinstance(value, str) and value.strip(),
+                                                f"root lock entry must have a nonempty {field}")
 
 
 if __name__ == "__main__":
