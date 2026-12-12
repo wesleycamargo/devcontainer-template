@@ -75,7 +75,9 @@ Hermes includes GitHub CLI (`gh`) in its image; common-utils and Azure Bicep
 remain Dev Container features. Its entrypoint prepares state and autostarts
 requested services before `sleep infinity` keeps the development shell alive;
 it is not a daemon supervisor. Compose retains `init: true` and starts the
-loopback gateway/Webapp by default. The dashboard requires
+loopback gateway/Webapp by default. To use it from another device, follow the
+[private LAN password setup](docs/ai-hermes-devbox.md#private-lan-access-with-a-username-and-password).
+The dashboard requires
 `HERMES_AUTOSTART_DASHBOARD=1`; `HERMES_AUTOSTART_SERVICES=0` disables both.
 Bare `docker run` without the master autostart flag stays shell-only. Custom
 SSH server/Desktop backend support is removed; existing installations should

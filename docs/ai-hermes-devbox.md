@@ -37,8 +37,9 @@ Codex credentials remain in the project-scoped `codex-data` volume. Hermes
 imports the OpenAI login after `hermes-start-services`; there is no separate
 Hermes OpenAI login step.
 
-The default devcontainer publishes no host ports. VS Code forwards the Webapp
-locally, choosing an available port for each project.
+VS Code forwards the Webapp locally, choosing an available port for each
+project. [Private LAN access](#private-lan-access-with-a-username-and-password)
+requires one-time configuration.
 
 ## VS Code UI
 
@@ -109,7 +110,7 @@ Copy `.devcontainer/.env.example` to `.devcontainer/.env` before opening or recr
 
 These are initial defaults, not forced overrides. Saved Hermes settings always win, including false or empty values; blank environment inputs do nothing. Later edits to this file do not replace saved choices. Use `hermes model` or `hermes config set model.default YOUR_MODEL_ID` to change an existing model, and recreate after active work finishes while retaining named volumes.
 
-The custom endpoint input requires provider `custom` and must not contain credentials. Workspace paths are absolute paths inside the target environment, not host paths or VS Code substitution variables. Selecting a backend does not provision or authenticate it. Webapp host bootstrap accepts loopback only; remote access still follows the separate authenticated procedure. A different Webapp port may require changing VS Code forwarding too.
+The custom endpoint input requires provider `custom` and must not contain credentials. Workspace paths are absolute paths inside the target environment, not host paths or VS Code substitution variables. Selecting a backend does not provision or authenticate it. Webapp host bootstrap accepts loopback only; for remote access, follow [Private LAN access with a username and password](#private-lan-access-with-a-username-and-password). A different Webapp port may require changing VS Code forwarding too.
 
 Credentials belong in Hermes' private secret store, not Compose's `.env`. Provider settings do not authenticate you. Codex credentials are stored in the project-scoped `codex-data` volume after an in-container login. Without these optional inputs, existing Codex model seeding and local Webapp fallback defaults remain unchanged. In shell-only mode, bootstrap runs when you explicitly start services. Changed Compose environment inputs require container recreation, not a process restart.
 
@@ -144,8 +145,10 @@ sends it privately to the current VS Code window's browser opener. VS Code
 forwards **9120** to an available localhost port, preserving the sign-in link.
 Run the same command in each project's window: no manual tunnel,
 password, link copying or port editing is needed. The command does not print
-the sign-in link or put it in process arguments. No host ports are published
-by the default Compose configuration.
+the sign-in link or put it in process arguments. Compose maps Webapp TCP 9120
+to a Docker host loopback address on an automatically assigned port by default.
+The Webapp still listens on container loopback in local mode, so use the VS Code
+forwarding, not the Docker host mapping, to open it.
 
 This command requires an attached VS Code window. For standalone Docker use,
 the image still supports `hermes webapp --no-open` and authenticated remote
@@ -160,10 +163,70 @@ restart the container after chats finish. The opener also forwards custom
 Webapp ports. To disable the Webapp, set `webapp.enabled` to `false` and
 restart the container. Logs are in `~/.hermes/logs/gateway.out`.
 
+### Private LAN access with a username and password
+
+Use this only on a trusted LAN or VPN. HTTP does not encrypt credentials or
+sessions. Do not use a public IP, wildcard host bind, or router port forwarding.
+This login controls access to the same agent and workspace, not separate accounts.
+
+1. On the Docker host, use `ip -4 -brief addr` to identify a reachable private
+   IPv4 address. Confirm TCP 9120 is reachable only from the intended LAN or
+   VPN subnet. Use Docker Engine 28 or newer for loopback publication isolation;
+   check the effective Docker forwarding rules, not just `ufw status`. With
+   Docker in WSL2, the address must be available to the daemon; Windows localhost
+   forwarding alone does not provide LAN access. If you're on WSL2 NAT and there
+   is no reachable address, resolve private routing before publishing anything.
+2. In the **existing Dev Container**, open Bash as `hermes`. If
+   `hermes config get webapp.public_url` already points to a deployment, or if
+   the environment or `$HERMES_HOME/.env` sets any
+   `HERMES_DASHBOARD_BASIC_AUTH_*` overrides, migrate those settings deliberately
+   before continuing. Do not print their values. Back up `config.yaml` and set
+   the native password **before** binding to the container network:
+
+   ```bash
+   (umask 077; set -C; test -r "$HERMES_HOME/config.yaml" &&
+     cat "$HERMES_HOME/config.yaml" > "$HERMES_HOME/config.yaml.before-lan") &&
+     hermes webapp password --username admin &&
+     hermes config set webapp.enabled true &&
+     hermes config set webapp.port 9120 &&
+     hermes config set webapp.host 0.0.0.0
+   ```
+
+   The password prompt is hidden. Hermes keeps the hash and signing key in the
+   project’s `hermes-data` volume. Do not put credentials in the Compose `.env`.
+   If `config.yaml.before-lan` already exists, preserve it and back up the
+   current file under a different name before running the Hermes commands.
+3. Set these **host-only** values in the ignored `.devcontainer/.env`, replacing
+   the example IP with the host address from step 1:
+
+   ```dotenv
+   HERMES_WEBAPP_PUBLISH_IP=192.168.1.20
+   HERMES_WEBAPP_PUBLISH_PORT=9120
+   ```
+
+   If another project uses the same address and host port, choose another
+   `HERMES_WEBAPP_PUBLISH_PORT`. Keep the container's Webapp port at `9120`.
+   Use **Dev Containers: Rebuild and Reopen in Container**. Preserve the same
+   project and named volumes. Restarting alone does not apply the new mapping.
+4. Check `hermes webapp --status` in the container; it should report
+   `Serving at`. From **another device on the trusted network**, open
+   `http://<private-ip>:9120` (or your chosen host port) in a private window.
+   The Webapp should ask for login, reject an incorrect password, and open the
+   workspace after a correct password. Without cookies,
+   `GET /api/sessions` must return `401` or `403`, not `200`. The dashboard is
+   not published. Restart once and confirm the same login still works.
+
+To return to VS Code-only access, remove both `HERMES_WEBAPP_PUBLISH_*` settings
+from `.devcontainer/.env`, run `hermes config set webapp.host 127.0.0.1` in the
+container, and rebuild. Verify the LAN address no longer serves the Webapp and
+`hermes-webapp-open` works again. Do not use `docker compose down -v`.
+
+See the [Hermes Webapp authentication guide](https://hermesagent.com/docs/user-guide/features/webapp-auth#trusted-lan--vpn-with-username-and-password).
+
 ### Optional remote access using the image
 
-This is a separate image deployment; the devcontainer does not enable LAN/VPN
-access. Prepare a dedicated persistent volume and configuration first:
+This is a separate standalone Docker deployment. Prepare a dedicated persistent
+volume and configuration first:
 
 ```bash
 docker run -d --init --name hermes-webapp \

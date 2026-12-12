@@ -7,11 +7,12 @@ services:
     init: true
     # Reuse Docker's built-in bridge so Compose needs no per-project subnet.
     network_mode: bridge
+    # Local fallback does not reserve a fixed host port. LAN access requires
+    # a private host IP and the native Webapp password setup.
+    ports:
+      - "${HERMES_WEBAPP_PUBLISH_IP:-127.0.0.1}:${HERMES_WEBAPP_PUBLISH_PORT:-0}:9120/tcp"
     # No `command:` override. The image prepares user data and defaults to
     # `sleep infinity` as hermes, keeping the development shell available.
-    #
-    # No host port bindings: several devcontainers can start without collisions.
-    # VS Code forwards the Webapp locally.
     environment:
       # Keep Hermes state and the mounted workspace writable; credential guards remain.
       HERMES_WRITE_SAFE_ROOT: "${HERMES_WRITE_SAFE_ROOT:-/home/hermes/.hermes:/workspaces}"
@@ -31,9 +32,8 @@ services:
       HERMES_WEBAPP_PORT: "${HERMES_WEBAPP_PORT:-}"
       HERMES_SKILLS_TAPS: "${HERMES_SKILLS_TAPS:-wesleycamargo/skills,mattpocock/skills}"
       HERMES_SKILLS_INSTALL: "${HERMES_SKILLS_INSTALL-wesleycamargo/skills/sdlc-create-intent,wesleycamargo/skills/sdlc-create-spec,wesleycamargo/skills/sdlc-create-plan,wesleycamargo/skills/sdlc-execute-plan,wesleycamargo/skills/sdlc-validate-implementation,wesleycamargo/skills/write-for-me,mattpocock/skills/skills/engineering/wayfinder,mattpocock/skills/skills/engineering/code-review,mattpocock/skills/skills/engineering/codebase-design,mattpocock/skills/skills/engineering/diagnosing-bugs,mattpocock/skills/skills/engineering/grill-with-docs,mattpocock/skills/skills/engineering/improve-codebase-architecture,mattpocock/skills/skills/engineering/prototype,mattpocock/skills/skills/engineering/research,mattpocock/skills/skills/engineering/wizard,mattpocock/skills/skills/productivity/handoff,mattpocock/skills/skills/productivity/wait-what,mattpocock/skills/skills/productivity/teach}"
-    # Optional dashboard (9119) and Webapp (9120) default to container loopback and
-    # are not published. VS Code forwards both locally; image users can opt
-    # into remote Webapp access separately (see ../README.md).
+    # The optional dashboard (9119) is never published. Both listeners default
+    # to container loopback; see ../README.md for authenticated LAN Webapp access.
     volumes:
       # Docker creates the named volumes on demand and initializes them from
       # the image. Settings, history, and credentials stay per project.

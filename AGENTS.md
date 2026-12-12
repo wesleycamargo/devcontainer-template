@@ -128,8 +128,11 @@ it is not a daemon supervisor. Retain Compose `init: true`. Compose defaults to
 `HERMES_AUTOSTART_SERVICES=1`: gateway/Webapp on `127.0.0.1:9120`, dashboard
 off unless `HERMES_AUTOSTART_DASHBOARD=1`. The master switch
 `HERMES_AUTOSTART_SERVICES=0` is shell-only, even with dashboard opt-in. Bare
-`docker run` without the master flag is shell-only. Publish no host ports by
-default; VS Code uses `hermes-webapp-open` and local forwarding. Keep
+`docker run` without the master flag is shell-only. Compose maps only Webapp
+TCP 9120, to host loopback on a dynamic port by default. VS Code still uses
+`hermes-webapp-open` and local forwarding. Authenticated LAN mode requires a
+native Webapp password and an explicit private host IP and port in the local
+Compose `.env`; keep the dashboard unpublished. Keep
 `shutdownAction: stopCompose` so closing VS Code stops the project. There is
 no custom sshd, SSH host-key volume, port 2222, SSH overlay or Desktop SSH backend.
 For existing installations, follow the migration in `docs/ai-hermes-devbox.md`:

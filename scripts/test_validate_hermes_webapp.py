@@ -60,6 +60,10 @@ class RestartReplay:
                 self.webapp[command[3].split(".")[1]] = command[4]
             elif command == ["hermes", "webapp", "--build-only"]:
                 output = "up to date"
+            elif command == ["hermes", "webapp", "password", "--username",
+                             "webapp-test", "--password-stdin"]:
+                self.password_input = kwargs["input"]
+                self.credentials = True
             elif command == ["hermes", "webapp", "--status"]:
                 output = ("Unavailable:" if self.webapp["host"] == "0.0.0.0"
                           and not self.credentials else "Serving at")
@@ -104,6 +108,13 @@ class WebappRestartTests(unittest.TestCase):
     def test_refreshes_port_after_restart(self):
         with self.assertRaises(ReachedLogin):
             self.replay(RestartReplay(change_port=True))
+
+    def test_native_password_setup_uses_stdin(self):
+        scenario = RestartReplay()
+        with patch.object(validation.secrets, "token_urlsafe", return_value="test-password"):
+            with self.assertRaises(ReachedLogin):
+                self.replay(scenario)
+        self.assertEqual(getattr(scenario, "password_input", None), "test-password\n")
 
     def test_waits_for_http_after_internal_status_is_serving(self):
         with self.assertRaises(ReachedLogin):

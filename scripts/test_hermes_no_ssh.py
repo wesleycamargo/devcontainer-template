@@ -40,8 +40,19 @@ class NoSshConfigurationTests(unittest.TestCase):
                     self.assertIn(retained, text)
                 self.assertNotIn(".codex/auth.json", text)
                 self.assertNotIn("DEVBOX_HOST_HOME", text)
-                self.assertNotRegex(text, r"(?m)^\s+(command|ports|privileged):")
+                self.assertNotRegex(text, r"(?m)^\s+(command|privileged):")
                 self.assertNotIn("/var/run/docker.sock", text)
+
+    def test_only_webapp_port_is_mapped_with_loopback_fallback(self):
+        for directory in CONFIGS:
+            with self.subTest(directory=directory):
+                text = (directory / "docker-compose.yml").read_text()
+                blocks = re.findall(r"(?m)^    ports:\n((?:      [^\n]+\n)+)", text)
+                self.assertEqual(blocks, [
+                    '      - "${HERMES_WEBAPP_PUBLISH_IP:-127.0.0.1}:'
+                    '${HERMES_WEBAPP_PUBLISH_PORT:-0}:9120/tcp"\n',
+                ])
+                self.assertNotRegex(text, r"(?m)^      HERMES_WEBAPP_PUBLISH_(IP|PORT):")
 
     def test_devcontainer_stops_compose_on_close_preserving_forwarding_and_features(self):
         for directory in CONFIGS:

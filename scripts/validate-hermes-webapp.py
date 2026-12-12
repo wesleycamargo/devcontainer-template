@@ -156,12 +156,9 @@ def validate(image):
         print("PASS remote Webapp refuses access without credentials", flush=True)
 
         password = secrets.token_urlsafe(24)
-        auth_secret = secrets.token_hex(32)
-        test_secrets.extend((password, auth_secret))
-        write_file("/home/hermes/.hermes/.env",
-                   "HERMES_DASHBOARD_BASIC_AUTH_USERNAME=webapp-test\n"
-                   f"HERMES_DASHBOARD_BASIC_AUTH_PASSWORD={password}\n"
-                   f"HERMES_DASHBOARD_BASIC_AUTH_SECRET={auth_secret}\n")
+        test_secrets.append(password)
+        user("hermes", "webapp", "password", "--username", "webapp-test",
+             "--password-stdin", input=password + "\n")
         docker("restart", name)
         wait_status("Serving at")
         assert settings()["host"] == "0.0.0.0"
