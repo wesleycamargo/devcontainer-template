@@ -3,6 +3,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 import secrets
 import signal
@@ -54,6 +55,7 @@ class Runtime:
             "HERMES_MODEL_PROVIDER", "HERMES_DEFAULT_MODEL", "HERMES_MODEL_BASE_URL",
             "HERMES_TERMINAL_CWD", "HERMES_TERMINAL_BACKEND", "HERMES_TERMINAL_TIMEOUT",
             "HERMES_WEBAPP_ENABLED", "HERMES_WEBAPP_HOST", "HERMES_WEBAPP_PORT",
+            "HERMES_WEBAPP_PUBLISH_IP", "HERMES_WEBAPP_PUBLISH_PORT",
             "DEVBOX_HOST_HOME",
         ):
             self.env.pop(key, None)
@@ -167,9 +169,15 @@ class Runtime:
             raise AssertionError("Could not inspect service processes")
         return int(result.stdout.strip())
 
-    def isolated(self, name):
+    def isolated(self, name, *, compose=False):
         assert self.docker("exec", name, "pgrep", "-x", "sshd", check=False).returncode == 1
-        assert not self.docker("port", name).stdout.strip(), "Unexpected published port"
+        published = self.docker("port", name).stdout.strip()
+        if compose:
+            assert re.fullmatch(r"9120/tcp -> 127\.0\.0\.1:[1-9][0-9]*", published), (
+                f"Expected only a loopback Webapp port, got {published!r}"
+            )
+        else:
+            assert not published, f"Unexpected published port: {published!r}"
         mounts = json.loads(self.docker("inspect", "-f", "{{json .Mounts}}", name).stdout)
         assert not any("hermes-ssh" in mount["Destination"] for mount in mounts)
 
@@ -219,7 +227,7 @@ def check_b(runtime):
     runtime.user(name, "hermes", "config", "set", "model.default", "operator-choice")
     runtime.user(name, "hermes-start-services")
     assert runtime.user(name, "hermes", "config", "get", "model.default").stdout.strip() == "operator-choice"
-    runtime.isolated(name)
+    runtime.isolated(name, compose=True)
     assert runtime.count(name, DASHBOARD) == 0
     count = runtime.count(name, GATEWAY)
     assert count > 0
@@ -245,7 +253,7 @@ def check_c(runtime):
         name = runtime.compose_id(suffix)
         runtime.idle(name)
         runtime.webapp(name)
-        runtime.isolated(name)
+        runtime.isolated(name, compose=True)
         names.append(name)
     volumes = []
     for name in names:
