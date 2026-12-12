@@ -49,12 +49,15 @@ templates and images.
   `images/ai-hermes-devbox/Dockerfile`. The workflows share nothing and
   run in parallel. Hermes uses its own pinned official base; variants derived
   from `ai-devbox-image` are **not** retriggered by a base rebuild.
-- `.github/workflows/publish-ai-hermes-devbox.yml` is the sole Hermes CI owner:
+- `.github/workflows/publish-ai-hermes-devbox.yml` owns Hermes release CI:
   preflight (`npm test`, `npm run check`, Python `test_*hermes*.py`, syntax) →
   one runtime validation → conditional deployment. Relevant pull requests and
   main updates validate; only main pushes changing `src/ai-hermes-devbox/**` or
   `images/ai-hermes-devbox/**`, or manual dispatch, publish. Share the Buildx
   GHA layer cache and keep deployment gated by validation.
+- `.github/workflows/validate-agent-branch.yml` validates pushes to `agents/*`
+  without publishing. For modification requests, use the `agent-branch-ci`
+  skill if available. Ask for CI approval before editing.
 - `scripts/validate-hermes-runtime.sh build|ci|all|A|B|C|D|E|G|H` — Docker-host
   validation: A raw shell/tools/no listeners; B default gateway/Webapp and
   dashboard opt-in; C isolated parallel projects with separate Codex credentials;

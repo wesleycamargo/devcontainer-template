@@ -93,12 +93,13 @@ class WebappRestartTests(unittest.TestCase):
               contextlib.redirect_stderr(io.StringIO())):
             validation.validate("unused:test")
 
-    def test_skills_bootstrap_is_disabled(self):
+    def test_catalog_installs_are_disabled_for_the_disposable_container(self):
         scenario = RestartReplay()
         with self.assertRaises(ReachedLogin):
             self.replay(scenario)
         self.assertIn("HERMES_SKILLS_INSTALL=", scenario.run_args)
         self.assertIn("HERMES_SKILLS_TAPS=", scenario.run_args)
+        self.assertIn("HERMES_DISABLE_LAZY_INSTALLS=1", scenario.run_args)
 
     def test_refreshes_port_after_restart(self):
         with self.assertRaises(ReachedLogin):

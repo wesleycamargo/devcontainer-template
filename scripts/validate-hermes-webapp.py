@@ -97,9 +97,12 @@ def validate(image):
         })[0]
 
     try:
+        # A detached upstream plugin install can write config.yaml during this test.
+        # Checkpoint G tests Webapp startup and auth, not catalog installs.
         docker("run", "-d", "--init", "--name", name,
                "-e", "HERMES_AUTOSTART_SERVICES=1",
                "-e", "HERMES_SKILLS_INSTALL=", "-e", "HERMES_SKILLS_TAPS=",
+               "-e", "HERMES_DISABLE_LAZY_INSTALLS=1",
                "-p", "127.0.0.1::9120", image)
         # The entrypoint finishes preparation before execing the idle dev shell.
         deadline = time.monotonic() + 240
