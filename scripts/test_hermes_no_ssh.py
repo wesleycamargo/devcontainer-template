@@ -85,6 +85,7 @@ class NoSshConfigurationTests(unittest.TestCase):
                 self.assertEqual(set(assignments), {
                     "HERMES_AUTOSTART_SERVICES", "HERMES_AUTOSTART_DASHBOARD",
                     "HERMES_SKILLS_TAPS", "HERMES_SKILLS_INSTALL",
+                    "HERMES_MODEL_PROVIDER", "HERMES_DEFAULT_MODEL",
                 })
                 self.assertEqual(assignments["HERMES_AUTOSTART_SERVICES"], "1")
                 self.assertEqual(assignments["HERMES_AUTOSTART_DASHBOARD"], "0")

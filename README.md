@@ -52,9 +52,9 @@ available for project-specific layers. CI builds the published Hermes base
 separately from [`images/ai-hermes-devbox/Dockerfile`](images/ai-hermes-devbox/Dockerfile),
 on top of the pinned official Hermes desktop image.
 
-ESP32 still builds from the last published `ai-devbox-image`. The repository no
-longer publishes that base. Keep the existing package until ESP32 is migrated
-to a maintained base.
+ESP32 builds on `ghcr.io/wesleycamargo/docker-images/ai-base-image:latest` and
+uses the `shared-base` tag for its own image. The legacy ESP32 `latest` tag is
+unchanged so it remains compatible with already-applied ESP32 configurations.
 
 The Hermes template ships seven `.devcontainer/` files: `.dockerignore`,
 `.env.example`, `.gitignore`, `Dockerfile`, `devcontainer-lock.json`,

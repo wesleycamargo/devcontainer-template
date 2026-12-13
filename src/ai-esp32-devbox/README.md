@@ -12,7 +12,7 @@ devcontainer templates apply -w . -t ghcr.io/wesleycamargo/devcontainer-template
 
 Prepare the host paths described in [ESP32 host configuration](.devcontainer/README.md#host-configuration), then reopen the
 project in VS Code or run `docker compose -f .devcontainer/docker-compose.yml up -d`.
-Compose pulls `ghcr.io/wesleycamargo/devcontainer-template/ai-esp32-devbox-image:latest`.
+Compose pulls `ghcr.io/wesleycamargo/devcontainer-template/ai-esp32-devbox-image:shared-base`.
 A board is optional: the default container starts without a serial device.
 
 ## Connect a board
@@ -34,7 +34,7 @@ docker compose -f .devcontainer/docker-compose.yml -f .devcontainer/docker-compo
 For VS Code, put these variables in `.devcontainer/.env` and change
 `dockerComposeFile` in `devcontainer.json` to
 `["docker-compose.yml", "docker-compose.serial.yml"]`, then rebuild the container.
-The mapping exposes only the selected device and grants its group to `vscode`.
+The mapping exposes only the selected device and grants its group to `hermes`.
 Recreate the container if unplugging/replugging changes the device path.
 
 With MicroPython already installed on the board:
@@ -51,8 +51,9 @@ instructions with `esptool`. Flash offsets and images differ by board.
 ## Publishing and updates
 
 CI publishes the public `ai-esp32-devbox` template and `ai-esp32-devbox-image`.
-The ESP32 image still builds from the last published `ai-devbox-image`. Keep that
-package available until ESP32 is migrated to a maintained base. Consumers pull
-the ESP32 image and recreate the container to update.
+The ESP32 image builds on the shared `ai-base-image`. Reapply the template to
+switch an existing project to `shared-base`; see the host configuration above
+before migrating state. The old `latest` tag remains available for existing
+Compose files. Updates to the shared base do not automatically rebuild ESP32.
 
 Project skills ship as `.agents/skills` files. Startup does not install or update them.

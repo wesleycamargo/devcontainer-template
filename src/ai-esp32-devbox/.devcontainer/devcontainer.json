@@ -3,10 +3,8 @@
   "dockerComposeFile": "docker-compose.yml",
   "service": "devcontainer",
   "workspaceFolder": "/workspace",
-  // Compose owns container lifecycle now (see docker-compose.yml); stop the
-  // service on close instead of leaving it running detached.
   "shutdownAction": "stopCompose",
-  "remoteUser": "vscode",
+  "remoteUser": "hermes",
   "customizations": {
     "vscode": {
       "settings": {

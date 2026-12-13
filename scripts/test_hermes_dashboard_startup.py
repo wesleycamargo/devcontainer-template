@@ -8,8 +8,9 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIGS = (ROOT / "src/ai-hermes-devbox/.devcontainer", ROOT / ".devcontainer")
 class ComposeStartupTests(unittest.TestCase):
     def test_bootstrap_inputs_are_explicit_and_documented(self):
-        names = (
-            "HERMES_MODEL_PROVIDER", "HERMES_DEFAULT_MODEL", "HERMES_MODEL_BASE_URL",
+        defaults = {"HERMES_MODEL_PROVIDER": "openai-codex", "HERMES_DEFAULT_MODEL": "gpt-6.2-sol"}
+        optional = (
+            "HERMES_MODEL_BASE_URL",
             "HERMES_TERMINAL_CWD", "HERMES_TERMINAL_BACKEND", "HERMES_TERMINAL_TIMEOUT",
             "HERMES_WEBAPP_ENABLED", "HERMES_WEBAPP_HOST", "HERMES_WEBAPP_PORT",
         )
@@ -17,8 +18,11 @@ class ComposeStartupTests(unittest.TestCase):
             compose = (directory / "docker-compose.yml").read_text()
             example = (directory / ".env.example").read_text()
             with self.subTest(directory=directory):
-                for name in names:
+                for name in (*defaults, *optional):
                     self.assertIn(f'{name}: "${{{name}:-}}"', compose)
+                for name, value in defaults.items():
+                    self.assertIn(f"{name}={value}", example.splitlines())
+                for name in optional:
                     self.assertIn(f"# {name}=", example)
                 self.assertNotIn("env_file:", compose)
 

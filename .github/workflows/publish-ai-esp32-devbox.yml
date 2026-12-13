@@ -38,6 +38,9 @@ jobs:
         with:
           fetch-depth: 0
 
+      - name: Check ESP32 template configuration
+        run: python3 -B -m unittest discover -s scripts -p 'test_esp32_template.py' -v
+
       - name: Bump version tag
         id: version
         env:
@@ -115,16 +118,6 @@ jobs:
           mkdir -p _publish
           cp -r "src/${TEMPLATE_ID}" "_publish/${TEMPLATE_ID}"
 
-      - name: Publish template
-        uses: devcontainers/action@v1
-        with:
-          publish-templates: "true"
-          base-path-to-templates: "./_publish"
-          generate-docs: "false"
-          templates-namespace: ${{ github.repository }}
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -142,8 +135,18 @@ jobs:
           file: ./src/${{ env.TEMPLATE_ID }}/.devcontainer/Dockerfile
           push: true
           tags: |
-            ghcr.io/${{ github.repository }}/${{ env.TEMPLATE_ID }}-image:latest
+            ghcr.io/${{ github.repository }}/${{ env.TEMPLATE_ID }}-image:shared-base
             ghcr.io/${{ github.repository }}/${{ env.TEMPLATE_ID }}-image:${{ steps.version.outputs.version }}
+
+      - name: Publish template
+        uses: devcontainers/action@v1
+        with:
+          publish-templates: "true"
+          base-path-to-templates: "./_publish"
+          generate-docs: "false"
+          templates-namespace: ${{ github.repository }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Install consumer validation CLI
         run: npm install -g @devcontainers/cli

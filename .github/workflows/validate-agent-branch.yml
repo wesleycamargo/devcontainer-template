@@ -31,6 +31,7 @@ jobs:
           npm test
           npm run check
           python3 -B -m unittest discover -s scripts -p 'test_*hermes*.py' -v
+          python3 -B -m unittest discover -s scripts -p 'test_esp32_template.py' -v
           python3 -m py_compile images/ai-hermes-devbox/hermes_devbox.py
           bash -n scripts/validate-hermes-runtime.sh
           bash -n scripts/validate-hermes-devcontainer.sh
@@ -50,3 +51,6 @@ jobs:
         env:
           BUILDX_BUILDER: default
         run: bash scripts/validate-hermes-runtime.sh ci
+      - name: Validate ESP32 candidate without publishing
+        timeout-minutes: 12
+        run: bash scripts/validate-published-devbox.sh ai-esp32-devbox --local
