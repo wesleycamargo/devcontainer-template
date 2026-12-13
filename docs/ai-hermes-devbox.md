@@ -5,8 +5,8 @@ Devcontainer url:
 ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox
 ```
 The official [Hermes Agent](https://hermes-agent.nousresearch.com/) image with
-prebuilt Webapp, browser and computer-use, plus the development tools familiar
-from [AI Devbox](ai-devbox.md). Use the Webapp from the project's VS Code window;
+prebuilt Webapp, browser and computer-use, plus development tools.
+Use the Webapp from the project's VS Code window;
 the devbox no longer includes a custom SSH server or external Desktop SSH backend.
 The publishing workflow targets both `linux/amd64` and `linux/arm64` and checks
 the pushed index for both platforms. Older AMD64-only images fail on Apple
@@ -128,7 +128,7 @@ CI caches the development-tool layers across validation and publication.
 The first pull still downloads the official image (about 1.3 GB compressed).
 Back up existing Hermes data before upgrading. Update Hermes by changing the
 pinned image digest and publishing/pulling a new devbox image, keeping backend
-and browser assets together. The separate AI Devbox template is unchanged.
+and browser assets together.
 
 On a fresh volume, default Compose startup creates the local Webapp
 configuration and starts the service automatically. Model credentials can be

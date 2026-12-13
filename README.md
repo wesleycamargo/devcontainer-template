@@ -1,19 +1,16 @@
 # devcontainer-template
 
-See the [AI-native SDLC framework guide](docs/ai-native-sdlc.md) included with the AI Devbox template.
+See the [AI-native SDLC framework guide](docs/ai-native-sdlc.md).
 
-Four published dev container templates: a PowerShell-first devbox with the
-Claude Code / Codex agent CLIs and Python/Node.js tooling, on its own or paired
-with an agent stack.
+Two supported Dev Container templates: one for Hermes agent development and one
+for MicroPython on ESP32.
 
 ## Templates
 
 | Template | What it adds | Page |
 | --- | --- | --- |
-| **AI Devbox** | The base: PowerShell 7, Oh My Posh, Node.js, Claude Code + Codex + lean Hermes CLIs, GitHub CLI, Python 3.12, Node.js 24 | [docs/ai-devbox.md](docs/ai-devbox.md) |
-| **AI ESP32 Devbox** | AI Devbox + esptool and mpremote for MicroPython | [docs/ai-esp32-devbox.md](docs/ai-esp32-devbox.md) |
+| **AI ESP32 Devbox** | esptool and mpremote for MicroPython | [docs/ai-esp32-devbox.md](docs/ai-esp32-devbox.md) |
 | **AI Hermes Devbox** | Prebuilt official [Hermes Agent](https://hermes-agent.nousresearch.com/) with Webapp, browser + computer-use and development tools; VS Code browser access | [docs/ai-hermes-devbox.md](docs/ai-hermes-devbox.md) |
-| **AI OpenHands Devbox** | AI Devbox + [OpenHands Agent Canvas](https://www.openhands.dev/) via Codex ACP / ChatGPT OAuth | [docs/ai-openhands-devbox.md](docs/ai-openhands-devbox.md) |
 
 Each page covers both install paths — command line and VS Code UI — plus first
 run, persistence, and troubleshooting.
@@ -29,22 +26,17 @@ Files** → paste one of these into the search box (the `ghcr.io/` prefix is
 required, or the template isn't found):
 
 ```
-ghcr.io/wesleycamargo/devcontainer-template/ai-devbox
 ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox
-ghcr.io/wesleycamargo/devcontainer-template/ai-openhands-devbox
 ghcr.io/wesleycamargo/devcontainer-template/ai-esp32-devbox
 ```
 
 ## Authentication
 
-The AI Devbox, AI ESP32 Devbox and AI Hermes Devbox
+The AI ESP32 Devbox and AI Hermes Devbox
 templates and images are **public** under
 `ghcr.io/wesleycamargo/devcontainer-template/`. Applying these templates and
 pulling their images does not require GitHub or GHCR login. Publishing still
 requires authenticated write access.
-
-OpenHands has separate authentication requirements; see
-[its setup guide](docs/ai-openhands-devbox.md).
 
 On Windows, [`scripts/setup-devcontainer-client.ps1`](scripts/setup-devcontainer-client.ps1)
 installs the prerequisites and also configures GitHub/GHCR authentication for
@@ -53,12 +45,16 @@ public templates above.
 
 ## How the images work
 
-Every template uses a prebuilt `<template-id>-image` package. The other
-templates refer to it directly in Compose. Hermes Compose instead builds its
+Both templates use a prebuilt `<template-id>-image` package. ESP32 refers to
+its image directly in Compose. Hermes Compose instead builds its
 sibling `.devcontainer/Dockerfile`, which starts from the GHCR package and is
 available for project-specific layers. CI builds the published Hermes base
 separately from [`images/ai-hermes-devbox/Dockerfile`](images/ai-hermes-devbox/Dockerfile),
-on top of the pinned official Hermes desktop image, not `ai-devbox-image`.
+on top of the pinned official Hermes desktop image.
+
+ESP32 still builds from the last published `ai-devbox-image`. The repository no
+longer publishes that base. Keep the existing package until ESP32 is migrated
+to a maintained base.
 
 The Hermes template ships seven `.devcontainer/` files: `.dockerignore`,
 `.env.example`, `.gitignore`, `Dockerfile`, `devcontainer-lock.json`,
@@ -152,7 +148,6 @@ npm test && npm run check
 python3 -B -m unittest discover -s scripts -p 'test_*hermes*.py' -v
 ./scripts/validate-hermes-runtime.sh build   # build the test image first
 ./scripts/validate-hermes-runtime.sh ci      # required checks: A, B, C, D, E, G
-bash scripts/test_ai_openhands_devbox.sh     # static config checks (any shell)
 ```
 
 Checkpoint A checks raw image shell/tools with no listeners; B checks the default
@@ -185,7 +180,7 @@ or `images/ai-hermes-devbox/**`, or a manual dispatch, publishes.
 ### 5. One-time publishing setup (maintainer only)
 
 ```bash
-python scripts/setup_github_publishing.py --template-id ai-devbox
+python3 scripts/setup_github_publishing.py --template-id ai-hermes-devbox
 ```
 
 Requires `gh` authenticated. It grants the workflows write permission, pushes,
@@ -201,21 +196,25 @@ message overrides) and republishes the template and its image.
 | `scripts/setup-devcontainer-client.ps1`         | Windows host         | Install prerequisites + `gh`/Docker ghcr.io login           |
 | `scripts/validate-hermes-runtime.sh`            | Docker host          | Hermes runtime checks (`build`, `ci`, `all`, `A`, `B`, `C`, `D`, `E`, `G`, `H`) |
 | `scripts/validate-hermes-devcontainer.sh`       | Docker host          | Disposable Dev Container CLI validation with real features and frozen lockfile |
-| `scripts/test_ai_openhands_devbox.sh`           | anywhere             | Static config checks for the OpenHands template             |
 | `scripts/setup_github_publishing.py`            | anywhere with `gh`   | One-time GitHub publishing setup                            |
 
 [github.com/wesleycamargo/devcontainer-template](https://github.com/wesleycamargo/devcontainer-template)
 
 ## Interactive npm setup
 
-[`devcontainer-setup-cli`](https://www.npmjs.com/package/devcontainer-setup-cli)
-uses `@clack/prompts` to install Docker Engine and `@devcontainers/cli`, select
-one of the published images, perform the GHCR login, and write a safe minimal
-`.devcontainer/devcontainer.json` for a project:
+The setup CLI in this checkout uses `@clack/prompts` to install Docker Engine
+and `@devcontainers/cli`, perform GHCR login, and write a minimal, image-only
+Hermes `.devcontainer/devcontainer.json` for a project. To run this exact version
+from the checkout:
 
 ```bash
-npx devcontainer-setup-cli
+npm ci
+node "$PWD/bin/devcontainer-setup.js"
 ```
+
+To write the configuration elsewhere, choose that project directory when
+prompted. The [`devcontainer-setup-cli` npm release](https://www.npmjs.com/package/devcontainer-setup-cli)
+may still offer retired images until this change is released.
 
 The first prompt is a checklist: choose any combination of Docker Engine, the
 Dev Container CLI, GHCR sign-in, and devcontainer configuration. Leave an item
@@ -231,7 +230,8 @@ is only replaced after explicit confirmation. See the [package README](https://w
 For Hermes, this CLI's minimal image-only configuration is **shell-only**; it
 does not add the template's Compose autostart, credential mount, named volumes
 or VS Code Webapp forwarding. Apply the full
-[Hermes template](docs/ai-hermes-devbox.md) for that integrated setup.
+[Hermes template](docs/ai-hermes-devbox.md) for that integrated setup. For ESP32,
+apply the [full ESP32 template](docs/ai-esp32-devbox.md) for Compose and serial setup.
 
 The [`Publish package`](.github/workflows/publish.yml) workflow publishes a
 scoped `@wesleycamargo/devcontainer-setup-cli` copy to GitHub Packages on

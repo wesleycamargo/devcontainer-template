@@ -126,8 +126,8 @@ class HermesTemplateConfigTests(unittest.TestCase):
 
     def test_skill_sync_targets_only_remaining_bundled_templates(self):
         script = (ROOT / "scripts/sync-template-agents.sh").read_text()
-        self.assertIn("templates=(ai-devbox ai-esp32-devbox)", script)
-        self.assertNotIn("ai-hermes-devbox", script)
+        targets = [line for line in script.splitlines() if line.startswith("templates=")]
+        self.assertEqual(targets, ["templates=(ai-esp32-devbox)"])
         self.assertNotIn("configure-project-skills", script)
 
     def test_github_cli_is_not_reinstalled_by_a_feature(self):

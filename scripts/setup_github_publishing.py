@@ -27,7 +27,7 @@ def capture(cmd):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", default="wesleycamargo/devcontainer-template")
-    parser.add_argument("--template-id", default="ai-devbox")
+    parser.add_argument("--template-id", default="ai-hermes-devbox", choices=("ai-hermes-devbox", "ai-esp32-devbox"))
     parser.add_argument(
         "--workflow",
         help="Workflow file to watch (default: publish-<template-id>.yml)",

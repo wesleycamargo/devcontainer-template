@@ -1,7 +1,6 @@
 # AI ESP32 Devbox
 
-AI Devbox plus `esptool` for flashing Espressif chips and `mpremote` for working
-with MicroPython. All base tools, agent mounts and caches are inherited.
+A development container with `esptool` and `mpremote` for MicroPython on ESP32.
 
 ## Apply and start
 
@@ -11,7 +10,7 @@ The template and image are public. Apply on the Docker host; registry login is n
 devcontainer templates apply -w . -t ghcr.io/wesleycamargo/devcontainer-template/ai-esp32-devbox
 ```
 
-Prepare the host paths described in [base configuration guide](../src/ai-devbox/.devcontainer/README.md), then reopen the
+Prepare the host paths described in [ESP32 host configuration](../src/ai-esp32-devbox/.devcontainer/README.md#host-configuration), then reopen the
 project in VS Code or run `docker compose -f .devcontainer/docker-compose.yml up -d`.
 Compose pulls `ghcr.io/wesleycamargo/devcontainer-template/ai-esp32-devbox-image:latest`.
 A board is optional: the default container starts without a serial device.
@@ -51,10 +50,9 @@ instructions with `esptool`. Flash offsets and images differ by board.
 
 ## Publishing and updates
 
-CI builds this Dockerfile on top of the published `ai-devbox-image:latest` and
-publishes the public `ai-esp32-devbox` template and `ai-esp32-devbox-image` image.
-Publish the base first. Its updates do not automatically rebuild this variant;
-run the ESP32 publish workflow afterward to adopt them. Consumers pull the image
-and recreate the container to update.
+CI publishes the public `ai-esp32-devbox` template and `ai-esp32-devbox-image`.
+The ESP32 image still builds from the last published `ai-devbox-image`. Keep that
+package available until ESP32 is migrated to a maintained base. Consumers pull
+the ESP32 image and recreate the container to update.
 
 Project skills ship as `.agents/skills` files. Startup does not install or update them.

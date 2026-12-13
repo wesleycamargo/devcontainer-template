@@ -10,7 +10,7 @@
   Desktop), and the `devcontainer` CLI (for the `devcontainer templates
   apply` / `devcontainer up` workflow). Then authenticates `gh` with the
   `read:packages` scope and logs Docker in to ghcr.io for private-package
-  access, including OpenHands. The public AI Devbox, ESP32 and Hermes
+  access. The public AI ESP32 Devbox and AI Hermes Devbox
   packages do not require this authentication to download.
 
   Windows: installs missing tools via winget; installs Docker Engine inside

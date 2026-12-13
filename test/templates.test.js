@@ -2,15 +2,16 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { devcontainerConfig, templateById, templates } from '../lib/templates.js';
 
-test('offers every published devcontainer image', () => {
-  assert.deepEqual(templates.map((template) => template.id), [
-    'ai-devbox',
-    'ai-hermes-devbox',
-    'ai-openhands-devbox',
-  ]);
-  for (const template of templates) {
-    assert.match(template.image, /^ghcr\.io\/wesleycamargo\/devcontainer-template\/.+-image:latest$/);
-  }
+test('offers only the AI Hermes Devbox image', () => {
+  assert.deepEqual(templates.map(({ id, image }) => ({ id, image })), [{
+    id: 'ai-hermes-devbox',
+    image: 'ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox-image:latest',
+  }]);
+});
+
+test('does not resolve retired Devbox images', () => {
+  assert.equal(templateById('ai-devbox'), undefined);
+  assert.equal(templateById('ai-openhands-devbox'), undefined);
 });
 
 test('does not offer the retired Hermes v1 image', () => {

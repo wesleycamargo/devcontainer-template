@@ -1,7 +1,7 @@
 {
   "name": "devcontainer-setup-cli",
   "version": "0.1.2",
-  "description": "Interactive setup for the Wesley Camargo AI Devbox devcontainer images.",
+  "description": "Interactive setup for the AI Hermes Devbox development container.",
   "type": "module",
   "bin": {
     "devcontainer-setup": "bin/devcontainer-setup.js"
@@ -22,7 +22,7 @@
     "docker",
     "wsl",
     "cli",
-    "ai-devbox"
+    "ai-hermes-devbox"
   ],
   "author": "Wesley Camargo",
   "license": "GPL-3.0-or-later",

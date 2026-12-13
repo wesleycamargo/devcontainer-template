@@ -72,7 +72,7 @@ CI builds the Dockerfile and publishes `ai-esp32-devbox-image`. Tool versions ar
 arguments in that recipe. Maintainers can build it directly:
 
 ```sh
-docker build -t ai-devbox-local .devcontainer
+docker build -t ai-esp32-devbox-local .devcontainer
 ```
 
 Consumers update with `docker compose -f .devcontainer/docker-compose.yml pull`

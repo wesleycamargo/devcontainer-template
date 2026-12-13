@@ -5,7 +5,7 @@ id=${1:?template id required}
 version=${2:?published version required}
 repo=${GITHUB_REPOSITORY:-wesleycamargo/devcontainer-template}
 source_root=$(cd "$(dirname "$0")/.." && pwd)
-case "$id" in ai-devbox|ai-esp32-devbox) ;; *) exit 2 ;; esac
+case "$id" in ai-esp32-devbox) ;; *) exit 2 ;; esac
 scratch=$(mktemp -d)
 project="$scratch/project"
 export DEVBOX_HOST_HOME="$scratch/host"
@@ -26,7 +26,6 @@ cleanup() {
 trap cleanup EXIT
 devcontainer templates apply --workspace-folder "$project" --template-id "ghcr.io/$repo/$id:$version"
 files=(Dockerfile docker-compose.yml devcontainer.json)
-if [ "$id" = ai-devbox ]; then files+=(entrypoint.sh); fi
 for file in "${files[@]}"; do
   cmp "$source_root/src/$id/.devcontainer/$file" "$project/.devcontainer/$file"
 done
@@ -85,10 +84,8 @@ timeout 240 "${compose[@]}" exec -T devcontainer bash -c \
   printf persisted > ~/.hermes/installs/devbox-validation
   printf persisted > ~/.hermes/devbox-validation
 '
-if [ "$id" = ai-esp32-devbox ]; then
-  "${compose[@]}" exec -T devcontainer esptool version
-  "${compose[@]}" exec -T devcontainer mpremote --version
-fi
+"${compose[@]}" exec -T devcontainer esptool version
+"${compose[@]}" exec -T devcontainer mpremote --version
 "${compose[@]}" down
 # Also recover a previously populated runtime, retaining dependencies and data.
 docker run --rm --user root --entrypoint /bin/bash \

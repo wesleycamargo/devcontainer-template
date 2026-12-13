@@ -1,7 +1,0 @@
-{
-  "id": "ai-devbox",
-  "version": "1.0.0",
-  "name": "AI Devbox (PowerShell)",
-  "description": "PowerShell devcontainer with Python 3.12, Node.js 24, GitHub CLI, Claude Code, Codex, and lean Hermes.",
-  "options": {}
-}

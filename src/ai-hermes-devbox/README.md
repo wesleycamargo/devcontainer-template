@@ -198,7 +198,7 @@ including GitHub CLI (`gh`). CI caches these layers across validation and public
 The first pull still downloads the official image (about 1.3 GB compressed).
 Back up existing Hermes data before upgrading. Update Hermes by changing the
 pinned image digest and publishing/pulling a new devbox image, keeping backend
-and browser assets together. The separate AI Devbox template is unchanged.
+and browser assets together.
 
 On a fresh volume, default Compose startup creates the local Webapp
 configuration and starts the service automatically. Model credentials can be

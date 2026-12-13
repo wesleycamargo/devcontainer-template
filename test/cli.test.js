@@ -40,7 +40,7 @@ test('Linux flow selects an image and writes a safe configuration', async () => 
   const directory = await mkdtemp(join(tmpdir(), 'devcontainer-setup-cli-linux-'));
   try {
     const calls = [];
-    const prompts = promptsFor({ selections: ['ai-devbox'], directory });
+    const prompts = promptsFor({ selections: ['ai-hermes-devbox'], directory });
     await run({
       platform: 'linux',
       cwd: directory,
@@ -51,8 +51,8 @@ test('Linux flow selects an image and writes a safe configuration', async () => 
     });
 
     assert.deepEqual(JSON.parse(await readFile(join(directory, '.devcontainer', 'devcontainer.json'), 'utf8')), {
-      name: 'AI Devbox',
-      image: 'ghcr.io/wesleycamargo/devcontainer-template/ai-devbox-image:latest',
+      name: 'AI Hermes Devbox',
+      image: 'ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox-image:latest',
     });
     assert(calls.some(({ command, args }) => command === 'docker' && args[0] === 'info'));
     assert.equal(calls.some(({ command }) => command === 'wsl'), false);
@@ -69,7 +69,7 @@ test('selected tasks can skip Docker, the Dev Container CLI, and GHCR login', as
   try {
     const calls = [];
     const prompts = promptsFor({
-      selections: ['ai-devbox'],
+      selections: ['ai-hermes-devbox'],
       tasks: ['configuration'],
       directory,
     });
@@ -82,7 +82,7 @@ test('selected tasks can skip Docker, the Dev Container CLI, and GHCR login', as
 
     assert.equal(calls.length, 0);
     assert.deepEqual(JSON.parse(await readFile(join(directory, '.devcontainer', 'devcontainer.json'), 'utf8')).image,
-      'ghcr.io/wesleycamargo/devcontainer-template/ai-devbox-image:latest');
+      'ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox-image:latest');
   } finally {
     await rm(directory, { recursive: true, force: true });
   }
@@ -92,7 +92,7 @@ test('Windows flow targets the selected WSL distribution and never Docker Deskto
   const directory = await mkdtemp(join(tmpdir(), 'devcontainer-setup-cli-windows-'));
   try {
     const calls = [];
-    const prompts = promptsFor({ selections: ['Ubuntu', 'ai-openhands-devbox'], directory });
+    const prompts = promptsFor({ selections: ['Ubuntu', 'ai-hermes-devbox'], directory });
     await run({
       platform: 'win32',
       cwd: directory,
@@ -105,8 +105,8 @@ test('Windows flow targets the selected WSL distribution and never Docker Deskto
     });
 
     assert.deepEqual(JSON.parse(await readFile(join(directory, '.devcontainer', 'devcontainer.json'), 'utf8')), {
-      name: 'AI OpenHands Devbox',
-      image: 'ghcr.io/wesleycamargo/devcontainer-template/ai-openhands-devbox-image:latest',
+      name: 'AI Hermes Devbox',
+      image: 'ghcr.io/wesleycamargo/devcontainer-template/ai-hermes-devbox-image:latest',
     });
     assert(calls.some(({ command, args }) => command === 'wsl' && args.includes('docker')));
     assert.equal(calls.some(({ command }) => command.toLowerCase().includes('desktop')), false);
